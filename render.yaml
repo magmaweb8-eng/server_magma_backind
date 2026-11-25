@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: magma-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://endearing-mermaid-9af033.netlify.app
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
