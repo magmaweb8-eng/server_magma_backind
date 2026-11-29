@@ -10,7 +10,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: ALLOWED_ORIGINS
-        value: https://endearing-mermaid-9af033.netlify.app
+        value: https://endearing-mermaid-9af033.netlify.app,http://192.168.1.10:5173
       - key: GEMINI_API_KEY
         sync: false
       - key: REDIS_URL
