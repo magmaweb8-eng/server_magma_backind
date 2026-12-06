@@ -3968,16 +3968,30 @@ async function resolvePeerBundle(peerClientId: string): Promise<PublicKeyBundle 
   if (inFlightLookup) return inFlightLookup;
 
   const lookup = (async (): Promise<PublicKeyBundle | null> => {
-    try {
-      const res = await fetch(apiUrl(`/api/chat/keys/${encodeURIComponent(peerClientId)}`));
-      if (res.status === 204 || !res.ok) return null;
-      const data = await res.json();
-      if (data?.e2eeBundle && data.e2eeBundle.clientId === peerClientId) {
-        peerBundlesCache[peerClientId] = data.e2eeBundle;
-        return data.e2eeBundle;
+    const maxAttempts = 4;
+    const delayMs = 1500;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const res = await fetch(apiUrl(`/api/chat/keys/${encodeURIComponent(peerClientId)}`));
+        if (res.status === 204) {
+          if (attempt < maxAttempts - 1) {
+            await new Promise((r) => setTimeout(r, delayMs));
+            continue;
+          }
+          return null;
+        }
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data?.e2eeBundle && data.e2eeBundle.clientId === peerClientId) {
+          peerBundlesCache[peerClientId] = data.e2eeBundle;
+          return data.e2eeBundle;
+        }
+      } catch {
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, delayMs));
+          continue;
+        }
       }
-    } catch {
-      // Key lookup is retried when the user opens the conversation again.
     }
     return null;
   })();
@@ -4262,7 +4276,7 @@ async function dispatchChatMessage(
   const engine = await loadMagmaE2EE();
   const peerBundle = await resolvePeerBundle(recipientId);
   if (!peerBundle) {
-    chatSecurityError.value = 'بانتظار مفاتيح التشفير للطرف الآخر (PQXDH / ML-KEM)...';
+    chatSecurityError.value = 'الطرف الآخر لم يتصل بعد — يرجى الانتظار لحظة ثم المحاولة مجدداً.';
     throw new Error('Peer E2EE key bundle unavailable');
   }
   if (!magmaE2EE.value?.verifyPublicKeyBundle(peerBundle)) {
