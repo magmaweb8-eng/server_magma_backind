@@ -9,3 +9,6 @@ coverage/
 
 # Local Netlify folder
 .netlify
+
+# Uploaded media files (generated at runtime, not part of source)
+uploads/

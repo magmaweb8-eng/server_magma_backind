@@ -3,15 +3,15 @@ services:
     name: magma-backend
     runtime: node
     plan: free
-    buildCommand: npm install --include=dev
+    buildCommand: npm install --include=dev --legacy-peer-deps
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: ALLOWED_ORIGINS
-        value: https://endearing-mermaid-9af033.netlify.app,http://192.168.1.10:5173
-      - key: GEMINI_API_KEY
-        sync: false
+        value: https://magmaweb8-eng.github.io,http://192.168.1.10:5173,http://localhost:5173,http://127.0.0.1:5173
+      - key: APP_URL
+        value: https://magmaweb8-eng.github.io/magma
       - key: REDIS_URL
         sync: false

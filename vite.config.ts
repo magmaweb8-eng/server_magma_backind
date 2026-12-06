@@ -1,35 +1,44 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { readFileSync } from 'node:fs'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({
-  plugins: [vue(), tailwindcss()],
-  base: '/MAGMA/',
-  build: {
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const tlsCertFile = env.MAGMA_DEV_HTTPS_CERT_FILE;
+  const tlsKeyFile = env.MAGMA_DEV_HTTPS_KEY_FILE;
+  const https = tlsCertFile && tlsKeyFile
+    ? { cert: readFileSync(tlsCertFile), key: readFileSync(tlsKeyFile) }
+    : undefined;
+
+  return {
+    plugins: [vue(), tailwindcss()],
+    base: mode === 'github' ? './' : '/',
+    build: {
       outDir: 'dist',
-    sourcemap: false,
+      sourcemap: false,
     },
-  server: {
-    proxy: {
-      '/api': {
-        target: 'https://server-backind-magma-1.onrender.com',
-        changeOrigin: true,
-        secure: true,
-      },
-      '/ws': {
-        // Vite upgrades the local ws:// connection and forwards it over HTTPS.
-        // Using an https target is more reliable than giving the proxy a wss URL.
-        target: 'https://server-backind-magma-1.onrender.com',
-        ws: true,
-        changeOrigin: true,
-        secure: true,
-      },
-      '/uploads': {
-        target: 'https://server-backind-magma-1.onrender.com',
-        changeOrigin: true,
-        secure: true,
+    server: {
+      host: '0.0.0.0',
+      port: 5175,
+      strictPort: true,
+      https,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:3000',
+          changeOrigin: true,
+        },
+        '/ws': {
+          target: 'ws://127.0.0.1:3000',
+          ws: true,
+          changeOrigin: true,
+        },
+        '/uploads': {
+          target: 'http://127.0.0.1:3000',
+          changeOrigin: true,
+        },
       },
     },
-  },
+  };
 });
 

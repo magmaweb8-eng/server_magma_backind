@@ -5,15 +5,26 @@
     -webkit-text-size-adjust: 100%;
     touch-action: manipulation;
     overscroll-behavior-y: contain;
+    width: 100%;
+    min-height: 100%;
   }
 
   body {
     font-family: 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    width: 100%;
     min-height: 100vh;
+    min-height: 100svh;
     min-height: 100dvh;
     overflow-x: hidden;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
   }
 }
 

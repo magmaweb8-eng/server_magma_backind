@@ -38,8 +38,9 @@ export interface SealedEnvelope {
 export interface InnerChatPayload {
   id: string;
   kind?: 'message' | 'mutation';
-  mutationAction?: 'edit' | 'delete';
+  mutationAction?: 'edit' | 'delete' | 'delete_conversation';
   targetMessageId?: string;
+  targetConversationId?: string;
   mutationText?: string;
   senderClientId: string;
   recipientClientId: string;

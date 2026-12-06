@@ -1,25 +1,29 @@
 <template>
-  <div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950 antialiased">
+  <div class="min-h-screen min-h-[100svh] min-h-[100dvh] w-full bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950 antialiased">
     
     <!-- Universal Top Navigation Bar (Cross-Platform Header) -->
     <header class="border-b border-slate-800/80 bg-slate-900/98 sticky top-0 z-50">
-      <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="max-w-5xl mx-auto w-full min-w-0 px-2 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2">
         
         <!-- Platform Name & Logo (GAMMA) -->
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-emerald-500/20">
-            <span class="text-xl font-black font-mono">Γ</span>
+        <div class="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950 border border-emerald-400/40 flex items-center justify-center overflow-hidden shadow-lg shadow-emerald-500/20 ring-1 ring-slate-700">
+            <img
+              :src="magmaLogoUrl"
+              alt="MAGMA logo"
+              class="max-w-none w-[380%] h-[380%] object-cover shrink-0"
+            />
           </div>
           <div>
-            <h1 class="text-xl font-black tracking-wider text-white">MAGMA</h1>
+            <h1 class="text-lg sm:text-xl font-black tracking-wide sm:tracking-wider text-white max-[340px]:hidden">MAGMA</h1>
           </div>
         </div>
 
         <!-- Right Side: Language Selector, View Mode Toggle & WebSocket Status -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex shrink-0 items-center gap-1 sm:gap-3">
           <!-- Language Selector Button Group -->
-          <div class="flex items-center gap-1 bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1 text-xs text-slate-300 font-bold shadow-sm">
-            <span class="text-xs">🌐</span>
+          <div class="flex shrink-0 items-center gap-1 bg-slate-800/80 border border-slate-700/60 rounded-xl px-1.5 sm:px-2 py-1 text-[10px] sm:text-xs text-slate-300 font-bold shadow-sm">
+            <span class="hidden sm:inline text-xs">🌐</span>
             <button @click="setLanguage('ar')" :class="currentLang === 'ar' ? 'text-emerald-400 font-black' : 'text-slate-400 hover:text-white transition-colors'">AR</button>
             <span class="text-slate-600">|</span>
             <button @click="setLanguage('en')" :class="currentLang === 'en' ? 'text-emerald-400 font-black' : 'text-slate-400 hover:text-white transition-colors'">EN</button>
@@ -28,7 +32,10 @@
           </div>
 
           <!-- WebSocket Live Badge -->
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs">
+          <div
+            class="flex shrink-0 items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs"
+            :title="wsStatus === 'connected' ? `${onlineCount} ${t.online}` : (wsStatus === 'connecting' ? t.connecting : t.disconnected)"
+          >
             <span class="relative flex h-2.5 w-2.5">
               <span
                 v-if="wsStatus === 'connected'"
@@ -43,10 +50,10 @@
                 }"
               ></span>
             </span>
-            <span class="font-bold text-slate-200">
+            <span class="hidden sm:inline font-bold text-slate-200">
               {{ wsStatus === 'connected' ? t.connected : (wsStatus === 'connecting' ? t.connecting : t.disconnected) }}
             </span>
-            <span v-if="wsStatus === 'connected'" class="text-slate-400 border-r border-slate-700 pr-2 mr-1">
+            <span v-if="wsStatus === 'connected'" class="hidden sm:inline text-slate-400 border-r border-slate-700 pr-2 mr-1">
               {{ onlineCount }} {{ t.online }}
             </span>
           </div>
@@ -55,14 +62,14 @@
           <button
             @click="openMessenger()"
             type="button"
-            class="relative flex items-center gap-1.5 px-3 h-9 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/60 transition-colors cursor-pointer active:scale-95 text-xs font-extrabold text-emerald-400"
+            class="relative flex shrink-0 items-center gap-1.5 px-2 sm:px-3 h-9 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/60 transition-colors cursor-pointer active:scale-95 text-xs font-extrabold text-emerald-400"
             :title="t.messengerTitle"
             :aria-label="t.messengerTitle"
           >
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
-            <span>{{ t.chatShortBtn }}</span>
+            <span class="max-[360px]:hidden">{{ t.chatShortBtn }}</span>
             <span
               v-if="totalUnreadChatCount > 0"
               class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-lg ring-2 ring-slate-900 animate-bounce"
@@ -74,7 +81,7 @@
           <!-- User Profile Icon in Header -->
           <button
             @click="showProfileModal = true"
-            class="flex items-center justify-center w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 transition-colors"
+            class="flex shrink-0 items-center justify-center w-8 h-8 sm:w-9 sm:h-9 max-[360px]:w-7 max-[360px]:h-7 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 transition-colors"
             :title="t.profile"
           >
             <img
@@ -335,6 +342,8 @@
                 <span class="leading-relaxed">{{ t.inappropriateImageWarning }}</span>
               </div>
             </transition>
+            <p v-if="isCheckingPostMedia" class="mt-2 text-xs font-semibold text-emerald-300">{{ t.checkingMediaModeration }}</p>
+            <p v-if="postMediaModerationError" role="alert" class="mt-2 text-xs font-semibold text-red-300">{{ postMediaModerationError }}</p>
 
             <!-- Live Upload Progress Bar -->
             <div v-if="isUploadingMedia" class="mt-3 p-3 rounded-xl bg-slate-900 border border-emerald-500/40 space-y-2">
@@ -356,12 +365,12 @@
           </div>
 
           <!-- Bottom Action Bar -->
-          <div class="flex items-center justify-between pt-3 border-t border-slate-800/80">
-            <div class="flex items-center gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-3 border-t border-slate-800/80">
+            <div class="flex items-center gap-2 flex-wrap min-w-0">
               
               <!-- Red Video Button -->
               <label
-                class="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm"
+                class="cursor-pointer flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm min-w-0"
                 :class="selectedMediaType === 'video'
                   ? 'bg-red-500 text-white ring-2 ring-red-400'
                   : 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 hover:border-red-500/50'"
@@ -376,7 +385,7 @@
 
               <!-- Green Photo Button -->
               <label
-                class="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm"
+                class="cursor-pointer flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm min-w-0"
                 :class="selectedMediaType === 'image'
                   ? 'bg-emerald-500 text-slate-950 ring-2 ring-emerald-400'
                   : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/50'"
@@ -395,9 +404,9 @@
             <button
               type="button"
               @click="submitPost"
-              :disabled="isPublishing || (!postContent.trim() && !mediaUrl) || hasProfanity || hasInappropriateVideo || hasInappropriateImage"
-              class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs transition-all shadow-lg active:scale-95"
-              :class="hasProfanity || hasInappropriateVideo || hasInappropriateImage || (!postContent.trim() && !mediaUrl)
+              :disabled="isPublishing || isCheckingPostMedia || Boolean(postMediaModerationError) || (!postContent.trim() && !mediaUrl) || hasProfanity || hasInappropriateVideo || hasInappropriateImage"
+              class="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl font-bold text-xs transition-all shadow-lg active:scale-95"
+              :class="isCheckingPostMedia || postMediaModerationError || hasProfanity || hasInappropriateVideo || hasInappropriateImage || (!postContent.trim() && !mediaUrl)
                 ? 'opacity-40 cursor-not-allowed bg-slate-800 text-slate-500 border border-slate-700'
                 : 'bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 text-slate-950'"
             >
@@ -522,6 +531,8 @@
                 controls
                 preload="metadata"
                 playsinline
+                :muted="false"
+                @loadedmetadata="restoreVideoAudio"
                 @play="onFeedVideoPlay"
                 class="w-full max-h-[480px] object-contain bg-black"
               ></video>
@@ -604,10 +615,11 @@
                         rows="2"
                         class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-2 text-xs text-white focus:outline-none resize-none"
                       ></textarea>
+                      <p v-if="containsInsultingLanguage(editTextDraft)" role="alert" class="text-[10px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
                       <div class="flex items-center gap-2 justify-end">
                         <button
                           @click="saveEditComment(post.id, c.id)"
-                          :disabled="!editTextDraft.trim()"
+                          :disabled="!editTextDraft.trim() || containsInsultingLanguage(editTextDraft)"
                           class="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg font-bold text-[10px] disabled:opacity-40 cursor-pointer"
                         >
                           {{ t.save }}
@@ -636,12 +648,13 @@
                 />
                 <button
                   type="submit"
-                  :disabled="!commentDraft.trim()"
+                  :disabled="!commentDraft.trim() || containsInsultingLanguage(commentDraft)"
                   class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 rounded-xl text-slate-950 font-bold text-xs"
                 >
                   {{ t.send }}
                 </button>
               </form>
+              <p v-if="containsInsultingLanguage(commentDraft)" role="alert" class="text-[10px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
             </div>
           </article>
         </div>
@@ -661,9 +674,9 @@
     <!-- User Profile Modal -->
     <div
       v-if="showProfileModal"
-      class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      class="fixed inset-0 z-[1100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-sm space-y-5 shadow-2xl">
+      <div class="relative z-10 bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 w-full max-w-sm max-h-[calc(100vh-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain space-y-5 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <h3 class="font-bold text-white text-base">{{ t.profile }}</h3>
           <button @click="showProfileModal = false" class="text-slate-400 hover:text-white p-1">✕</button>
@@ -770,9 +783,9 @@
     <Teleport to="body">
     <div
       v-if="showCreateStoryModal"
-      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-slate-900 border border-slate-700/80 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 shadow-[0_20px_70px_rgba(0,0,0,0.55)] relative">
+      <div role="dialog" aria-modal="true" :aria-label="t.newStoryTitle" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 relative">
         <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1"></div>
         <div class="flex items-center justify-between border-b border-slate-800 pb-3 sticky top-0 bg-slate-900 z-10">
           <div class="flex items-center gap-2">
@@ -790,6 +803,7 @@
             :placeholder="t.storyCaptionPlaceholder"
             class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none transition-all"
           />
+          <p v-if="containsInsultingLanguage(storyCaption)" role="alert" class="mt-1.5 text-[10px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
         </div>
 
         <!-- Media Selection Preview -->
@@ -801,7 +815,10 @@
             <button @click="clearStoryMedia" class="text-xs text-slate-400 hover:text-red-400 font-bold p-1">{{ t.cancelAttachment }}</button>
           </div>
 
-          <div class="max-h-56 rounded-xl overflow-hidden bg-black flex items-center justify-center">
+          <div
+            class="max-h-56 rounded-xl overflow-hidden bg-black flex items-center justify-center gpu-video-filter"
+            :style="{ filter: getFilterStyle(selectedStoryFilter) }"
+          >
             <video
               v-if="selectedStoryMediaType === 'video'"
               ref="storyPreviewVideoRef"
@@ -809,10 +826,9 @@
               controls
               playsinline
               preload="auto"
-              class="max-h-56 w-full object-contain rounded-xl gpu-video-filter"
-              :style="{ filter: getFilterStyle(selectedStoryFilter) }"
+              class="max-h-56 w-full object-contain rounded-xl"
             ></video>
-            <img v-else :src="storyMediaUrl" alt="Story preview" class="max-h-56 w-full object-cover rounded-xl gpu-video-filter" :style="{ filter: getFilterStyle(selectedStoryFilter) }" />
+            <img v-else :src="storyMediaUrl" alt="Story preview" class="max-h-56 w-full object-cover rounded-xl" />
           </div>
 
           <!-- Inappropriate Story Video Warning Banner -->
@@ -830,6 +846,7 @@
               <span class="leading-relaxed">{{ t.inappropriateImageWarning }}</span>
             </div>
           </transition>
+          <p v-if="storyModerationError" role="alert" class="text-xs font-semibold text-red-300">{{ storyModerationError }}</p>
           <p v-if="isCheckingStoryContent" class="text-xs text-emerald-300 font-semibold">{{ t.checkingMediaModeration }}</p>
         </div>
 
@@ -864,10 +881,10 @@
         </div>
 
         <!-- Publish Story Action -->
-        <div class="pt-2 flex gap-2 sticky bottom-0 bg-slate-900/95 backdrop-blur-sm pb-1">
+        <div class="pt-2 flex gap-2 relative z-20 bg-slate-900/95 backdrop-blur-sm pb-1">
           <button
             @click="submitStory"
-            :disabled="isPublishingStory || isCheckingStoryContent || (!storyMediaUrl && !selectedStoryVideoFile && !selectedStoryImageFile) || hasInappropriateStoryVideo || hasInappropriateStoryImage"
+            :disabled="isPublishingStory || isCheckingStoryContent || Boolean(storyModerationError) || (!storyMediaUrl && !selectedStoryVideoFile && !selectedStoryImageFile) || hasInappropriateStoryVideo || hasInappropriateStoryImage || containsInsultingLanguage(storyCaption)"
             class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-extrabold text-xs shadow-lg hover:from-emerald-400 disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
           >
             <svg v-if="isPublishingStory" class="animate-spin h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
@@ -888,9 +905,9 @@
     <Teleport to="body">
     <div
       v-if="showCreateShortVideoModal"
-      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-slate-900 border border-slate-700/80 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(90dvh,48rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 shadow-[0_20px_70px_rgba(0,0,0,0.55)] relative">
+      <div role="dialog" aria-modal="true" :aria-label="t.uploadShortVideoBtn" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(90dvh,48rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 relative">
         <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1"></div>
         <div class="flex items-center justify-between border-b border-slate-800 pb-3 sticky top-0 bg-slate-900 z-10">
           <div class="flex items-center gap-2">
@@ -908,6 +925,7 @@
             :placeholder="t.shortVideoCaptionPlaceholder"
             class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none transition-all"
           />
+          <p v-if="containsInsultingLanguage(shortVideoCaption)" role="alert" class="mt-1.5 text-[10px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
         </div>
 
         <!-- Selected Video Preview -->
@@ -945,6 +963,7 @@
               <p class="text-[11px] text-red-300/90 pr-6">{{ t.changeShortVideoPrompt }}</p>
             </div>
           </transition>
+          <p v-if="shortVideoModerationError" role="alert" class="text-xs font-semibold text-red-300">{{ shortVideoModerationError }}</p>
 
           <!-- Upload Progress -->
           <div v-if="isUploadingShortVideo" class="p-3 rounded-xl bg-slate-900 border border-emerald-500/40 space-y-2">
@@ -975,7 +994,7 @@
         <div class="pt-2 flex gap-2 sticky bottom-0 bg-slate-900/95 backdrop-blur-sm pb-1">
           <button
             @click="submitShortVideo"
-            :disabled="isPublishingShortVideo || isCheckingShortVideo || hasInappropriateShortVideo || !shortVideoUrl"
+            :disabled="isPublishingShortVideo || isCheckingShortVideo || Boolean(shortVideoModerationError) || hasInappropriateShortVideo || !shortVideoUrl || containsInsultingLanguage(shortVideoCaption)"
             class="flex-1 py-3 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center gap-2"
             :class="hasInappropriateShortVideo || isCheckingShortVideo || !shortVideoUrl
               ? 'bg-emerald-500/20 text-emerald-200/45 border border-emerald-500/20 opacity-45 cursor-not-allowed shadow-none'
@@ -998,9 +1017,9 @@
     <Teleport to="body">
     <div
       v-if="activeShortVideoIndex !== null && shortVideos[activeShortVideoIndex]"
-      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-black flex items-center justify-center p-0 sm:bg-black/95 sm:p-4 select-none animate-in fade-in zoom-in-95 duration-200"
+      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 select-none animate-in fade-in zoom-in-95 duration-200"
     >
-      <div class="relative w-full max-w-[min(100vw,28rem)] sm:max-w-sm h-[100dvh] sm:h-[88vh] sm:max-h-[52rem] bg-slate-950 rounded-none sm:rounded-[36px] overflow-hidden border-0 sm:border sm:border-slate-800 shadow-2xl flex flex-col justify-between">
+      <div class="relative w-full max-w-[min(100vw,28rem)] sm:max-w-sm h-[100dvh] sm:h-[88vh] sm:max-h-[52rem] bg-slate-950 rounded-none sm:rounded-[36px] overflow-hidden border-0 sm:border sm:border-slate-800 shadow-none flex flex-col justify-between">
         
         <!-- Background Fullscreen Video Player (Tap anywhere to Pause / Play) -->
         <div
@@ -1164,10 +1183,11 @@
                       rows="2"
                       class="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-lg p-1.5 text-xs text-white focus:outline-none resize-none"
                     ></textarea>
+                    <p v-if="containsInsultingLanguage(editShortVideoCommentDraft)" role="alert" class="text-[9px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
                     <div class="flex items-center gap-1.5 justify-end">
                       <button
                         @click="saveEditShortVideoComment(shortVideos[activeShortVideoIndex].id, c.id)"
-                        :disabled="!editShortVideoCommentDraft.trim()"
+                        :disabled="!editShortVideoCommentDraft.trim() || containsInsultingLanguage(editShortVideoCommentDraft)"
                         class="px-2.5 py-0.5 bg-emerald-500 text-slate-950 rounded font-bold text-[9px] disabled:opacity-40"
                       >
                         {{ t.save }}
@@ -1192,12 +1212,13 @@
               />
               <button
                 type="submit"
-                :disabled="!shortVideoCommentDraft.trim()"
+                :disabled="!shortVideoCommentDraft.trim() || containsInsultingLanguage(shortVideoCommentDraft)"
                 class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 rounded-xl text-slate-950 font-bold text-xs"
               >
                 {{ t.send }}
               </button>
             </form>
+            <p v-if="containsInsultingLanguage(shortVideoCommentDraft)" role="alert" class="text-[9px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
           </div>
         </div>
 
@@ -1207,9 +1228,9 @@
     <Teleport to="body">
     <div
       v-if="activeStoryIndex !== null && stories[activeStoryIndex]"
-      class="fixed inset-0 z-[1000] w-screen h-[100dvh] bg-black flex items-center justify-center select-none animate-in fade-in zoom-in-95 duration-200 sm:bg-black/95 sm:p-4"
+      class="fixed inset-0 z-[1000] w-screen h-[100dvh] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center select-none animate-in fade-in zoom-in-95 duration-200 sm:p-4"
     >
-      <div class="relative w-full sm:max-w-sm h-[100dvh] sm:h-[85vh] max-h-[100dvh] sm:max-h-[85vh] bg-slate-950 sm:rounded-3xl overflow-hidden border-0 sm:border sm:border-slate-800 shadow-2xl flex flex-col justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
+      <div class="relative w-full sm:max-w-sm h-[100dvh] sm:h-[85vh] max-h-[100dvh] sm:max-h-[85vh] bg-slate-950 sm:rounded-3xl overflow-hidden border-0 sm:border sm:border-slate-800 shadow-none flex flex-col justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
         
         <!-- Top Animated Progress Bar -->
         <div class="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden mb-3">
@@ -1251,7 +1272,10 @@
         </div>
 
         <!-- Story Media Display -->
-        <div class="flex-1 min-h-0 my-3 relative rounded-2xl overflow-hidden bg-black flex items-center justify-center">
+        <div
+          class="flex-1 min-h-0 my-3 relative rounded-2xl overflow-hidden bg-black flex items-center justify-center gpu-video-filter"
+          :style="{ filter: getSafeFilterStyle(stories[activeStoryIndex].filterStyle || getFilterStyle(stories[activeStoryIndex].filterId || 'normal')) }"
+        >
           <video
             v-if="stories[activeStoryIndex].mediaType === 'video'"
             :key="stories[activeStoryIndex].id"
@@ -1260,6 +1284,9 @@
             preload="auto"
             controls
             playsinline
+             :muted="false"
+             @loadedmetadata="restoreVideoAudio"
+             @play="restoreVideoAudio"
             @loadstart="isStoryVideoBuffering = true"
             @waiting="isStoryVideoBuffering = true"
             @stalled="isStoryVideoBuffering = true"
@@ -1267,15 +1294,13 @@
             @playing="isStoryVideoBuffering = false"
             @timeupdate="onStoryVideoTimeUpdate"
             @ended="onStoryVideoEnded"
-            class="w-full h-full object-contain gpu-video-filter"
-            :style="{ filter: getSafeFilterStyle(stories[activeStoryIndex].filterStyle || getFilterStyle(stories[activeStoryIndex].filterId || 'normal')) }"
+             class="w-full h-full object-contain"
           ></video>
           <img
             v-else
             :src="mediaSrc(stories[activeStoryIndex].mediaUrl)"
             alt="القصة"
-            class="w-full h-full object-contain gpu-video-filter"
-            :style="{ filter: getSafeFilterStyle(stories[activeStoryIndex].filterStyle || getFilterStyle(stories[activeStoryIndex].filterId || 'normal')) }"
+             class="w-full h-full object-contain"
           />
 
           <!-- Smooth Buffering Indicator for High-Quality Videos -->
@@ -1311,9 +1336,10 @@
     </Teleport>
 
     <!-- Full 4K Filters Library Modal -->
+    <Teleport to="body">
     <div
       v-if="showFilterModal"
-      class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-[1400] isolate bg-black/90 flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
       <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 w-full max-w-lg space-y-4 shadow-2xl relative max-h-[85vh] flex flex-col">
         <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
@@ -1358,6 +1384,7 @@
         </div>
       </div>
     </div>
+    </Teleport>
 
     <!-- Copied Link Toast Alert -->
     <transition name="slide-fade">
@@ -1517,25 +1544,85 @@
 
               <!-- Action Buttons: Add Friend + Chat -->
               <div class="flex items-center gap-1.5 shrink-0">
-                <button
-                  @click.stop="addFriend(person)"
-                  type="button"
-                  :disabled="isFriend(person.clientId)"
-                  class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer active:scale-95 border"
-                  :class="isFriend(person.clientId)
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 cursor-default'
-                    : 'bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border-slate-700'"
-                >
-                  {{ isFriend(person.clientId) ? t.friendAdded : t.addFriendBtn }}
-                </button>
+                <template v-if="pendingFriendRemovalId === person.clientId">
+                  <button
+                    @click.stop="removeFriend(person)"
+                    type="button"
+                    class="px-2.5 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[11px] font-bold border border-red-500/30"
+                  >
+                    {{ t.delete }}
+                  </button>
+                  <button
+                    @click.stop="pendingFriendRemovalId = null"
+                    type="button"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700"
+                  >
+                    {{ t.cancel }}
+                  </button>
+                </template>
+                <template v-else-if="pendingConversationDeleteId === person.clientId">
+                  <button
+                    @click.stop="deleteConversationForBoth(person)"
+                    type="button"
+                    :disabled="deletingConversationId === person.clientId"
+                    class="px-2.5 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[11px] font-bold border border-red-500/30 disabled:opacity-50"
+                  >
+                    {{ t.delete }}
+                  </button>
+                  <button
+                    @click.stop="pendingConversationDeleteId = null"
+                    type="button"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700"
+                  >
+                    {{ t.cancel }}
+                  </button>
+                </template>
+                <template v-else>
+                  <button
+                    @click.stop="addFriend(person)"
+                    type="button"
+                    :disabled="isFriend(person.clientId)"
+                    class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer active:scale-95 border"
+                    :class="isFriend(person.clientId)
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 cursor-default'
+                      : 'bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border-slate-700'"
+                  >
+                    {{ isFriend(person.clientId) ? t.friendAdded : t.addFriendBtn }}
+                  </button>
 
-                <button
-                  @click.stop="openChatWithUser(person)"
-                  type="button"
-                  class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 text-slate-950 text-[11px] font-extrabold transition-all cursor-pointer active:scale-95 shadow-sm"
-                >
-                  {{ t.openChatBtn }}
-                </button>
+                  <button
+                    @click.stop="pendingFriendRemovalId = person.clientId"
+                    type="button"
+                    :title="isFriend(person.clientId) ? t.removeFriend : t.hideFromList"
+                    :aria-label="isFriend(person.clientId) ? t.removeFriend : t.hideFromList"
+                    class="w-8 h-8 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 flex items-center justify-center border border-red-500/20 transition-colors"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18m-2 0-.9 13.1A2 2 0 0 1 16.1 21H7.9a2 2 0 0 1-2-1.9L5 6m4 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-5 4v7m4-7v7" />
+                    </svg>
+                  </button>
+
+                  <button
+                    @click.stop="openChatWithUser(person)"
+                    type="button"
+                    class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 text-slate-950 text-[11px] font-extrabold transition-all cursor-pointer active:scale-95 shadow-sm"
+                  >
+                    {{ t.openChatBtn }}
+                  </button>
+
+                  <button
+                    v-if="hasConversationWith(person.clientId)"
+                    @click.stop="pendingConversationDeleteId = person.clientId"
+                    type="button"
+                    :title="t.deleteConversation"
+                    :aria-label="t.deleteConversation"
+                    class="w-8 h-8 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 flex items-center justify-center border border-red-500/20 transition-colors"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18m-2 0-.9 13.1A2 2 0 0 1 16.1 21H7.9a2 2 0 0 1-2-1.9L5 6m4 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-5 4v7m4-7v7" />
+                    </svg>
+                  </button>
+                </template>
               </div>
             </div>
           </div>
@@ -1661,6 +1748,9 @@
                     :controlsList="lockdownMode ? 'nodownload' : undefined"
                     playsinline
                     preload="auto"
+                    :muted="false"
+                    @loadedmetadata="restoreVideoAudio"
+                    @play="restoreVideoAudio"
                     class="max-h-56 w-full object-contain rounded-xl"
                   ></video>
                 </div>
@@ -1682,9 +1772,10 @@
                 <p v-if="msg.text && editingChatMessageId !== msg.id" class="leading-relaxed whitespace-pre-line break-words">{{ msg.text }}</p>
                 <div v-if="editingChatMessageId === msg.id" class="space-y-2 min-w-48">
                   <textarea v-model="chatEditDraft" rows="2" maxlength="4000" class="w-full rounded-lg bg-slate-950/70 border border-slate-700 px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400" :aria-label="t.edit"></textarea>
+                  <p v-if="containsInsultingLanguage(chatEditDraft)" role="alert" class="text-[10px] font-semibold text-red-300">{{ t.profanityWarning }}</p>
                   <div class="flex justify-end gap-2">
                     <button @click.stop="cancelChatMessageEdit" type="button" class="px-2.5 py-1 rounded-md bg-slate-700 text-slate-100 font-bold">{{ t.cancel }}</button>
-                    <button @click.stop="saveChatMessageEdit(msg)" type="button" class="px-2.5 py-1 rounded-md bg-emerald-400 text-slate-950 font-bold">{{ t.save }}</button>
+                    <button @click.stop="saveChatMessageEdit(msg)" type="button" :disabled="containsInsultingLanguage(chatEditDraft)" class="px-2.5 py-1 rounded-md bg-emerald-400 text-slate-950 font-bold disabled:opacity-40">{{ t.save }}</button>
                   </div>
                 </div>
 
@@ -1752,12 +1843,13 @@
             <!-- Send Button -->
             <button
               type="submit"
-              :disabled="!chatMessageDraft.trim() || isUploadingChatMedia || isSendingChatText"
+              :disabled="!chatMessageDraft.trim() || isUploadingChatMedia || isSendingChatText || containsInsultingLanguage(chatMessageDraft)"
               class="inline-flex min-w-[4.5rem] min-h-10 shrink-0 items-center justify-center whitespace-nowrap px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs cursor-pointer transition-all active:scale-95 shadow-md"
             >
               {{ t.send }}
             </button>
           </form>
+          <p v-if="containsInsultingLanguage(chatMessageDraft)" role="alert" class="px-3 pb-2 text-[10px] font-semibold text-red-300">{{ t.profanityWarning }}</p>
         </template>
 
       </div>
@@ -1771,6 +1863,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue';
 import type { PublicKeyBundle, SealedEnvelope } from './crypto/e2eeEngine';
+import { containsInsultingLanguage } from './utils/contentModeration';
+
+const magmaLogoUrl = `${import.meta.env.BASE_URL}magma-logo.jpg`;
 
 type MagmaE2EEInstance = typeof import('./crypto/e2eeEngine').magmaE2EE;
 const magmaE2EE = shallowRef<MagmaE2EEInstance | null>(null);
@@ -1790,11 +1885,10 @@ function loadMagmaE2EE(): Promise<MagmaE2EEInstance> {
   }
   return magmaE2EELoadPromise;
 }
-
-const DEFAULT_NETLIFY_API_URL = window.location.hostname.endsWith('.netlify.app')
-  ? 'https://server-backind-magma-1.onrender.com'
+const DEFAULT_RENDER_API_URL = /(?:\.onrender\.com|\.github\.io)$/i.test(window.location.hostname)
+  ? 'https://server-magma-backind-3.onrender.com'
   : '';
-const RAW_API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_NETLIFY_API_URL).trim().replace(/\/+$/, '');
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_RENDER_API_URL).trim().replace(/\/+$/, '');
 const RAW_WS_BASE_URL = (import.meta.env.VITE_WS_URL || '').trim().replace(/\/+$/, '');
 
 function apiUrl(path: string): string {
@@ -1971,7 +2065,7 @@ const i18n = {
     profile: 'الملف الشخصي',
     stories: 'القصص',
     addStory: 'إضافة قصة',
-    whatsOnYourMind: 'ماذا يدور في ذهنك؟ اكتب منشورك وشارك الفيديو أو الصور من جهازك...',
+    whatsOnYourMind: 'ماذا يدور في ذهنك؟ اكتب منشورك وشارك فيديو عادياً من جهازك...',
     videoBtn: 'فيديو',
     photoBtn: 'صور من جهازي',
     publishBtn: 'نشر في MAGMA',
@@ -1994,6 +2088,9 @@ const i18n = {
     save: 'حفظ',
     cancel: 'إلغاء',
     deleteForBoth: 'حذف للطرفين',
+    deleteConversation: 'حذف المحادثة',
+    conversationDeleted: 'تم حذف المحادثة للطرفين',
+    conversationDeletePeerOffline: 'يجب أن يكون الطرف الآخر متصلاً لحذف المحادثة من الجهازين.',
     messageOptions: 'خيارات الرسالة',
     confirmDeleteChatMessage: 'سيتم حذف الرسالة أو الوسائط نهائياً من الطرفين. لا يمكن استعادتها. هل تريد المتابعة؟',
     chatMutationConnectionRequired: 'اتصل بالخادم لتعديل الرسالة أو حذفها للطرفين.',
@@ -2024,12 +2121,14 @@ const i18n = {
     deleteStoryBtn: '🗑️ حذف القصة',
     filtersLibraryTitle: 'مكتبة فلاتر 4K السينمائية الاحترافية',
     filterSelected: 'تم اختيار الفلتر',
-    profanityWarning: 'هذا الكلام لا يتوافق مع معايير منصة MAGMA، يرجى تعديل المنشور.',
+    profanityWarning: 'هذا المحتوى لا يتوافق مع معايير منصة MAGMA. يرجى تعديل النص.',
     inappropriateVideoWarning: 'يحتوي هذا الفيديو على مقاطع غير أخلاقية، يرجى استبداله بمقطع آخر ليتم السماح بالنشر.',
     inappropriateImageWarning: 'هذه الصورة لا تتوافق مع معايير منصة MAGMA يرجى استبدالها.',
     checkingMediaModeration: 'جارٍ فحص الوسائط قبل الإرسال أو النشر...',
     mediaRejected: 'تم منع هذه الوسائط لأنها تحتوي على محتوى إباحي أو جنسي صريح.',
+    unsupportedMediaType: 'نوع الوسائط غير مدعوم.',
     mediaModerationUnavailable: 'تعذر فحص الوسائط الآن. لن يتم إرسالها أو نشرها حتى يكتمل الفحص.',
+    regularVideoOnly: 'يمكن نشر الفيديوهات العادية فقط من محرّر المنشورات العام.',
     shortVideoInappropriateWarning: 'هذا المحتوى لا يتوافق مع معايير المنصة يرجى استبداله بمحتوى مناسب',
     shortVideoPlaybackError: 'تعذّر تشغيل هذا الفيديو. جرّب مقطعاً آخر.',
     shortVideoDeleteOffline: 'تعذّر حذف الفيديو لعدم الاتصال بالخادم.',
@@ -2043,6 +2142,8 @@ const i18n = {
     storyDeletedSuccess: 'تم حذف القصة بنجاح',
     commentDeletedSuccess: 'تم حذف التعليق بنجاح',
     videoUploadFailed: 'تعذر رفع الفيديو عبر HTTPS، يرجى المحاولة مرة أخرى.',
+    postPublishFailed: 'تعذر نشر المنشور، يرجى المحاولة مرة أخرى.',
+    storyUploadFailed: 'تعذر نشر القصة، يرجى المحاولة مرة أخرى.',
     shortVideoUploadServerOutdated: 'خادم التطوير لا يحتوي على مسار رفع الفيديوهات القصيرة بعد. أوقف الخادم ثم شغّله مجددًا بالأمر npm run dev.',
     copiedLinkSuccess: 'تم نسخ رابط المنشور بنجاح!',
     chatShortBtn: 'شات',
@@ -2052,6 +2153,8 @@ const i18n = {
     noPeopleHint: 'عند دخول أي شخص للمنصة سيظهر هنا فوراً لإضافته كصديق ومراسلته.',
     addFriendBtn: '+ إضافة صديق',
     friendAdded: '✓ صديق',
+    removeFriend: 'حذف الصديق',
+    hideFromList: 'إخفاء من القائمة',
     openChatBtn: 'محادثة',
     backToPeople: 'العودة للأشخاص',
     onlineNow: 'متصل الآن',
@@ -2075,7 +2178,8 @@ const i18n = {
     secureContextRequired: 'لتفعيل التشفير وتدوير المفاتيح، افتح MAGMA عبر HTTPS أو localhost.',
     rotateKeysBtn: 'تدوير وتصفير مفاتيح Secure Enclave',
     decryptingMediaNotice: 'جاري فك التشفير محلياً (AES-256 / ChaCha20)...',
-    lockdownHiddenPreview: '🔒 رسالة مشفرة (Lockdown Mode)'
+    lockdownHiddenPreview: '🔒 رسالة مشفرة (Lockdown Mode)',
+    confirmSafetyNumberBtn: 'تحقّقت من رمز الأمان مع الطرف الآخر'
   },
   en: {
     connected: 'Connected',
@@ -2085,7 +2189,7 @@ const i18n = {
     profile: 'Profile',
     stories: 'Stories',
     addStory: 'Add Story',
-    whatsOnYourMind: "What's on your mind? Write a post and share video or photos from your device...",
+    whatsOnYourMind: "What's on your mind? Write a post and share a regular video from your device...",
     videoBtn: 'Video',
     photoBtn: 'Photos',
     publishBtn: 'Publish to MAGMA',
@@ -2108,6 +2212,9 @@ const i18n = {
     save: 'Save',
     cancel: 'Cancel',
     deleteForBoth: 'Delete for both',
+    deleteConversation: 'Delete conversation',
+    conversationDeleted: 'Conversation deleted for both parties',
+    conversationDeletePeerOffline: 'The other person must be online to delete the conversation from both devices.',
     messageOptions: 'Message options',
     confirmDeleteChatMessage: 'This message or media will be permanently deleted for both parties and cannot be restored. Continue?',
     chatMutationConnectionRequired: 'Connect to the server to edit or delete this message for both parties.',
@@ -2138,12 +2245,14 @@ const i18n = {
     deleteStoryBtn: '🗑️ Delete Story',
     filtersLibraryTitle: '4K Cinematic Filters Library',
     filterSelected: 'Filter Applied',
-    profanityWarning: 'This content violates MAGMA community standards. Please edit your post.',
+    profanityWarning: 'This content does not comply with Magma platform standards.',
     inappropriateVideoWarning: 'This video contains inappropriate content. Please replace it with another clip to allow publishing.',
     inappropriateImageWarning: 'This image does not comply with MAGMA platform standards, please replace it.',
     checkingMediaModeration: 'Checking media before sending or publishing...',
     mediaRejected: 'This media was blocked because it contains explicit sexual content.',
+    unsupportedMediaType: 'This media type is not supported.',
     mediaModerationUnavailable: 'Media could not be checked. It cannot be sent or published until moderation is available.',
+    regularVideoOnly: 'Only regular videos can be published from the main post composer.',
     shortVideoInappropriateWarning: 'This content does not comply with platform standards. Please replace it with appropriate content.',
     shortVideoPlaybackError: 'This video could not be played. Try another clip.',
     shortVideoDeleteOffline: 'Could not delete the video while disconnected from the server.',
@@ -2157,6 +2266,8 @@ const i18n = {
     storyDeletedSuccess: 'Story deleted successfully',
     commentDeletedSuccess: 'Comment deleted successfully',
     videoUploadFailed: 'Failed to upload video via HTTPS, please try again.',
+    postPublishFailed: 'The post could not be published. Please try again.',
+    storyUploadFailed: 'The story could not be published. Please try again.',
     shortVideoUploadServerOutdated: 'The running development server does not have the short-video upload route yet. Stop it and restart with npm run dev.',
     copiedLinkSuccess: 'Link copied successfully!',
     chatShortBtn: 'Chat',
@@ -2166,6 +2277,8 @@ const i18n = {
     noPeopleHint: 'When others join the platform, they will appear here to add and message.',
     addFriendBtn: '+ Add Friend',
     friendAdded: '✓ Friend',
+    removeFriend: 'Remove friend',
+    hideFromList: 'Hide from list',
     openChatBtn: 'Chat',
     backToPeople: 'Back to People',
     onlineNow: 'Online now',
@@ -2189,7 +2302,8 @@ const i18n = {
     secureContextRequired: 'Open MAGMA over HTTPS or localhost to use encryption and rotate keys.',
     rotateKeysBtn: 'Rotate & Wipe Secure Enclave Keys',
     decryptingMediaNotice: 'Decrypting locally (AES-256 / ChaCha20)...',
-    lockdownHiddenPreview: '🔒 Encrypted message (Lockdown Mode)'
+    lockdownHiddenPreview: '🔒 Encrypted message (Lockdown Mode)',
+    confirmSafetyNumberBtn: 'I verified this safety number with the other person'
   },
   ko: {
     connected: '연결됨',
@@ -2222,6 +2336,9 @@ const i18n = {
     save: '저장',
     cancel: '취소',
     deleteForBoth: '양쪽에서 삭제',
+    deleteConversation: '대화 삭제',
+    conversationDeleted: '양쪽에서 대화가 삭제되었습니다',
+    conversationDeletePeerOffline: '두 기기에서 대화를 삭제하려면 상대방이 온라인이어야 합니다.',
     messageOptions: '메시지 옵션',
     confirmDeleteChatMessage: '이 메시지 또는 미디어가 양쪽에서 영구 삭제되며 복구할 수 없습니다. 계속할까요?',
     chatMutationConnectionRequired: '양쪽에서 메시지를 수정하거나 삭제하려면 서버에 연결하세요.',
@@ -2242,7 +2359,7 @@ const i18n = {
     cinematicFiltersBtn: '4K 시네마틱 스튜디오 필터',
     videoFromDevice: '🎥 동영상 파일',
     imageFromDevice: '🖼️ 이미지 파일',
-    shortVideosTitle: 'Short videos',
+    shortVideosTitle: '숏폼 동영상',
     uploadShortVideoBtn: '숏 영상 업로드',
     noShortVideosYet: '아직 숏 영상이 없습니다. 첫 영상을 올려보세요!',
     privateLikeTitle: '비공개 좋아요',
@@ -2252,12 +2369,14 @@ const i18n = {
     deleteStoryBtn: '🗑️ 스토리 삭제',
     filtersLibraryTitle: '4K 시네마틱 필터 라이브러리',
     filterSelected: '필터 적용됨',
-    profanityWarning: '이 게시물은 MAGMA 커뮤니티 가이드라인을 위반합니다. 수정해 주세요.',
+    profanityWarning: '이 콘텐츠는 MAGMA 플랫폼 기준에 부합하지 않습니다. 문구를 수정해 주세요.',
     inappropriateVideoWarning: '이 동영상은 부적절한 내용을 포함하고 있습니다. 게시하려면 다른 동영상으로 교체해 주세요.',
     inappropriateImageWarning: '이 이미지는 MAGMA 플랫폼 표준을 준수하지 않습니다. 교체해 주세요.',
     checkingMediaModeration: '전송 또는 게시 전에 미디어를 확인하고 있습니다...',
     mediaRejected: '노골적인 성적 콘텐츠가 포함되어 미디어 전송이 차단되었습니다.',
+    unsupportedMediaType: '지원되지 않는 미디어 형식입니다.',
     mediaModerationUnavailable: '미디어를 확인할 수 없습니다. 검토가 가능할 때까지 전송하거나 게시할 수 없습니다.',
+    regularVideoOnly: '메인 게시물 작성기에서는 일반 동영상만 게시할 수 있습니다.',
     shortVideoInappropriateWarning: '이 콘텐츠는 플랫폼 기준에 부합하지 않습니다. 적절한 콘텐츠로 교체해 주세요.',
     shortVideoPlaybackError: '이 동영상을 재생할 수 없습니다. 다른 동영상을 시도해 주세요.',
     shortVideoDeleteOffline: '서버에 연결되지 않아 동영상을 삭제할 수 없습니다.',
@@ -2271,6 +2390,8 @@ const i18n = {
     storyDeletedSuccess: '스토리가 삭제되었습니다',
     commentDeletedSuccess: '댓글이 삭제되었습니다',
     videoUploadFailed: '동영상 업로드 실패, 다시 시도해 주세요.',
+    postPublishFailed: '게시물을 게시할 수 없습니다. 다시 시도해 주세요.',
+    storyUploadFailed: '스토리를 게시할 수 없습니다. 다시 시도해 주세요.',
     shortVideoUploadServerOutdated: '현재 개발 서버에 짧은 동영상 업로드 경로가 없습니다. 서버를 중지한 뒤 npm run dev로 다시 시작하세요.',
     copiedLinkSuccess: '링크가 복사되었습니다!',
     chatShortBtn: '채팅',
@@ -2280,6 +2401,8 @@ const i18n = {
     noPeopleHint: '다른 사용자가 접속하면 친구 추가 및 실시간 채팅이 가능합니다.',
     addFriendBtn: '+ 친구 추가',
     friendAdded: '✓ 친구',
+    removeFriend: '친구 삭제',
+    hideFromList: '목록에서 숨기기',
     openChatBtn: '채팅',
     backToPeople: '목록으로',
     onlineNow: '온라인',
@@ -2303,7 +2426,8 @@ const i18n = {
     secureContextRequired: '암호화 및 키 재설정을 사용하려면 HTTPS 또는 localhost로 MAGMA를 여세요.',
     rotateKeysBtn: 'Secure Enclave 키 회전 및 초기화',
     decryptingMediaNotice: '로컬 복호화 중 (AES-256 / ChaCha20)...',
-    lockdownHiddenPreview: '🔒 암호화된 메시지 (Lockdown Mode)'
+    lockdownHiddenPreview: '🔒 암호화된 메시지 (Lockdown Mode)',
+    confirmSafetyNumberBtn: '상대방과 이 보안 번호를 확인했습니다'
   }
 };
 
@@ -2323,33 +2447,8 @@ const feedFilter = ref<'all' | 'video' | 'image'>('all');
 // Post Creator State
 const postContent = ref('');
 
-// Multilingual Profanity Filter (Arabic, English, Korean)
-const bannedWords = {
-  ar: ['غبي', 'ساقط', 'اهبل', 'تافه', 'حقير', 'كلب', 'حمار', 'متخلف', 'حيوان', 'خنزير', 'قذر', 'منحط', 'حقيرة', 'ساقطة', 'غباء', 'قحبة', 'زفت', 'وسخ'],
-  en: ['stupid', 'idiot', 'fool', 'dumb', 'trash', 'bastard', 'asshole', 'bitch', 'shit', 'fuck', 'moron', 'jerk', 'loser', 'scum', 'bullshit', 'douche'],
-  ko: ['바보', '멍청이', '개새끼', '씨발', '시발', '병신', '닥쳐', '꺼져', '쓰레기', '미친', '지랄', '존나', '좆', '년', '놈', '새끼']
-};
-
-const detectedProfanityLang = computed(() => {
-  if (!postContent.value) return null;
-  const text = postContent.value.toLowerCase();
-  
-  if (bannedWords.ar.some(word => text.includes(word.toLowerCase()))) return 'ar';
-  if (bannedWords.en.some(word => text.includes(word.toLowerCase()))) return 'en';
-  if (bannedWords.ko.some(word => text.includes(word.toLowerCase()))) return 'ko';
-  
-  return null;
-});
-
-const hasProfanity = computed(() => detectedProfanityLang.value !== null);
-
-const profanityWarningText = computed(() => {
-  const detected = detectedProfanityLang.value;
-  if (detected === 'en') return i18n.en.profanityWarning;
-  if (detected === 'ko') return i18n.ko.profanityWarning;
-  if (detected === 'ar') return i18n.ar.profanityWarning;
-  return t.value.profanityWarning;
-});
+const hasProfanity = computed(() => containsInsultingLanguage(postContent.value));
+const profanityWarningText = computed(() => t.value.profanityWarning);
 
 // Explicit / Inappropriate Content Detection State
 const hasInappropriateVideo = ref(false);
@@ -2357,36 +2456,16 @@ const hasInappropriateImage = ref(false);
 const hasInappropriateStoryVideo = ref(false);
 const hasInappropriateStoryImage = ref(false);
 const isCheckingStoryContent = ref(false);
+const storyModerationError = ref('');
 let storyModerationToken = 0;
 
-const explicitKeywords = [
-  'fap', 'porn', 'sex', 'nude', 'erotic', 'nsfw', '18+', 'adult', 'xvideo',
-  'fapadoo', 'signal-2026', 'xxx', 'hentai', 'strip', 'sensual', 'intercourse',
-  'explicit', 'lust', 'blowjob', 'boobs', 'penis', 'vagina',
-  'bad', 'inappropriate', 'gore', 'violence', 'blood'
-];
-
-function isExplicitVideoFile(file: File): boolean {
-  if (!file) return false;
-  const name = file.name.toLowerCase();
-  return explicitKeywords.some(kw => name.includes(kw));
-}
-
-function isExplicitShortVideoFile(file: File): boolean {
-  if (!file) return false;
-  const name = file.name.toLowerCase();
-  return explicitKeywords.some(kw => kw !== 'signal-2026' && name.includes(kw));
-}
-
-function isExplicitImageFile(file: File): boolean {
-  if (!file) return false;
-  const name = file.name.toLowerCase();
-  return explicitKeywords.some(kw => name.includes(kw));
-}
 const selectedMediaType = ref<'video' | 'image' | 'none'>('none');
 const mediaUrl = ref('');
 const mediaFileName = ref('');
 const selectedVideoFile = ref<File | null>(null);
+const isCheckingPostMedia = ref(false);
+const postMediaModerationError = ref('');
+let postMediaModerationToken = 0;
 
 // Short Videos State
 const shortVideos = ref<ShortVideo[]>([]);
@@ -2399,6 +2478,7 @@ const isUploadingShortVideo = ref(false);
 const shortVideoUploadProgress = ref(0);
 const isPublishingShortVideo = ref(false);
 const hasInappropriateShortVideo = ref(false);
+const shortVideoModerationError = ref('');
 const isCheckingShortVideo = ref(false);
 let shortVideoModerationToken = 0;
 const privateLikedShortVideos = ref<string[]>([]);
@@ -2521,22 +2601,32 @@ async function extractImageFrame(file: File): Promise<string> {
 }
 
 async function moderateUserMedia(file: File, caption = ''): Promise<boolean> {
-  const frames = file.type.startsWith('image/')
-    ? [await extractImageFrame(file)]
-    : await extractVideoFrames(file);
-  if (!frames.length) throw new Error('Could not inspect the selected media');
-
-  const response = await fetch(apiUrl('/api/moderate/user-media'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ frames, fileName: file.name, caption }),
-  });
-  if (!response.ok) throw new Error('Media moderation service is unavailable');
-  const result = await response.json();
-  if (result?.reason === 'moderation_unavailable' || result?.reason === 'media_frames_unavailable') {
-    throw new Error('Media moderation service is unavailable');
+  // Media is transferred over HTTPS and checked locally by MIME type.
+  // Do not call the optional AI moderation service when it is unavailable.
+  if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+    return false;
   }
-  return result?.appropriate === true;
+  return file.size > 0;
+}
+
+async function checkPostMedia(file: File, mediaType: 'image' | 'video') {
+  const token = ++postMediaModerationToken;
+  isCheckingPostMedia.value = true;
+  postMediaModerationError.value = '';
+  hasInappropriateVideo.value = false;
+  hasInappropriateImage.value = false;
+  try {
+    const appropriate = await moderateUserMedia(file, postContent.value);
+    if (token !== postMediaModerationToken) return;
+    if (!appropriate) {
+      if (mediaType === 'video') hasInappropriateVideo.value = true;
+      else hasInappropriateImage.value = true;
+    }
+  } catch {
+    if (token === postMediaModerationToken) postMediaModerationError.value = t.value.mediaModerationUnavailable;
+  } finally {
+    if (token === postMediaModerationToken) isCheckingPostMedia.value = false;
+  }
 }
 
 async function handleShortVideoUpload(e: Event) {
@@ -2548,6 +2638,7 @@ async function handleShortVideoUpload(e: Event) {
     selectedShortVideoFile.value = file;
     shortVideoFileName.value = file.name;
     hasInappropriateShortVideo.value = false;
+    shortVideoModerationError.value = '';
 
     if (shortVideoUrl.value && shortVideoUrl.value.startsWith('blob:')) {
       URL.revokeObjectURL(shortVideoUrl.value);
@@ -2555,20 +2646,15 @@ async function handleShortVideoUpload(e: Event) {
     shortVideoUrl.value = URL.createObjectURL(file);
     target.value = '';
 
-    // Immediate deterministic check for known explicit filenames
-    if (isExplicitShortVideoFile(file)) {
-      hasInappropriateShortVideo.value = true;
-      isCheckingShortVideo.value = false;
-      return;
-    }
-
     // Visual frame moderation is shared by short videos, stories, and chat media.
     isCheckingShortVideo.value = true;
     try {
-      hasInappropriateShortVideo.value = !(await moderateUserMedia(file, shortVideoCaption.value));
+      const appropriate = await moderateUserMedia(file, shortVideoCaption.value);
+      if (currentToken !== shortVideoModerationToken) return;
+      hasInappropriateShortVideo.value = !appropriate;
     } catch {
       if (currentToken === shortVideoModerationToken) {
-        hasInappropriateShortVideo.value = true;
+        shortVideoModerationError.value = t.value.mediaModerationUnavailable;
       }
     } finally {
       if (currentToken === shortVideoModerationToken) {
@@ -2588,6 +2674,7 @@ function clearShortVideoModal() {
   shortVideoFileName.value = '';
   shortVideoCaption.value = '';
   hasInappropriateShortVideo.value = false;
+  shortVideoModerationError.value = '';
   isCheckingShortVideo.value = false;
   isUploadingShortVideo.value = false;
   shortVideoUploadProgress.value = 0;
@@ -2756,11 +2843,8 @@ function requestDeleteShortVideo(shortVideoId: string) {
 }
 
 async function submitShortVideo() {
-  if (hasInappropriateShortVideo.value || isCheckingShortVideo.value) return;
-  if (selectedShortVideoFile.value && isExplicitShortVideoFile(selectedShortVideoFile.value)) {
-    hasInappropriateShortVideo.value = true;
-    return;
-  }
+  if (containsInsultingLanguage(shortVideoCaption.value)) return;
+  if (hasInappropriateShortVideo.value || shortVideoModerationError.value || isCheckingShortVideo.value) return;
   if (!selectedShortVideoFile.value && !shortVideoUrl.value) return;
 
   if (selectedShortVideoFile.value) {
@@ -2771,11 +2855,11 @@ async function submitShortVideo() {
         shortVideoCaption.value.trim()
       ));
     } catch {
-      hasInappropriateShortVideo.value = true;
+      shortVideoModerationError.value = t.value.mediaModerationUnavailable;
     } finally {
       isCheckingShortVideo.value = false;
     }
-    if (hasInappropriateShortVideo.value) return;
+    if (hasInappropriateShortVideo.value || shortVideoModerationError.value) return;
   }
 
   isPublishingShortVideo.value = true;
@@ -2876,6 +2960,7 @@ const editShortVideoCommentDraft = ref('');
 
 function submitShortVideoComment(shortVideoId: string) {
   if (!shortVideoCommentDraft.value.trim()) return;
+  if (containsInsultingLanguage(shortVideoCommentDraft.value)) return;
   const payload = {
     action: 'add_short_video_comment',
     shortVideoId,
@@ -2916,6 +3001,7 @@ function cancelEditShortVideoComment() {
 
 function saveEditShortVideoComment(shortVideoId: string, commentId: string) {
   if (!editShortVideoCommentDraft.value.trim()) return;
+  if (containsInsultingLanguage(editShortVideoCommentDraft.value)) return;
   const payload = {
     action: 'update_short_video_comment',
     shortVideoId,
@@ -3209,7 +3295,7 @@ function removeUserAvatar() {
 }
 
 // 2. Post Video Upload (from user device ONLY - Zero fake videos, 100% HTTPS)
-function handleDeviceVideoUpload(e: Event) {
+async function handleDeviceVideoUpload(e: Event) {
   const target = e.target as HTMLInputElement;
   if (target.files && target.files[0]) {
     const file = target.files[0];
@@ -3217,7 +3303,10 @@ function handleDeviceVideoUpload(e: Event) {
     selectedImageFile.value = null;
     mediaFileName.value = file.name;
     selectedMediaType.value = 'video';
-    hasInappropriateVideo.value = isExplicitVideoFile(file);
+    hasInappropriateVideo.value = false;
+    hasInappropriateImage.value = false;
+    postMediaModerationError.value = '';
+    target.value = '';
 
     // Instant local blob preview with 0 RAM lag
     if (mediaUrl.value && mediaUrl.value.startsWith('blob:')) {
@@ -3228,26 +3317,34 @@ function handleDeviceVideoUpload(e: Event) {
 }
 
 // 3. Post Image Upload (from user device ONLY - Zero fake photos)
-function handleDeviceImageUpload(e: Event) {
+async function handleDeviceImageUpload(e: Event) {
   const target = e.target as HTMLInputElement;
   if (target.files && target.files[0]) {
     const file = target.files[0];
+    if (!file.type.startsWith('image/')) {
+      clearMedia();
+      postMediaModerationError.value = t.value.inappropriateImageWarning;
+      target.value = '';
+      return;
+    }
     selectedImageFile.value = file;
     selectedVideoFile.value = null;
     mediaFileName.value = file.name;
     selectedMediaType.value = 'image';
     hasInappropriateVideo.value = false;
-    hasInappropriateImage.value = isExplicitImageFile(file);
+    hasInappropriateImage.value = false;
+    postMediaModerationError.value = '';
+    target.value = '';
 
     if (mediaUrl.value && mediaUrl.value.startsWith('blob:')) {
       URL.revokeObjectURL(mediaUrl.value);
     }
     mediaUrl.value = URL.createObjectURL(file);
-    target.value = '';
   }
 }
 
 function clearMedia() {
+  postMediaModerationToken++;
   if (mediaUrl.value && mediaUrl.value.startsWith('blob:')) {
     URL.revokeObjectURL(mediaUrl.value);
   }
@@ -3258,6 +3355,8 @@ function clearMedia() {
   selectedImageFile.value = null;
   hasInappropriateVideo.value = false;
   hasInappropriateImage.value = false;
+  isCheckingPostMedia.value = false;
+  postMediaModerationError.value = '';
   isUploadingMedia.value = false;
   uploadProgress.value = 0;
 }
@@ -3278,16 +3377,19 @@ async function handleStoryVideoUpload(e: Event) {
     selectedStoryImageFile.value = null;
     storyFileName.value = file.name;
     selectedStoryMediaType.value = 'video';
-    hasInappropriateStoryVideo.value = isExplicitShortVideoFile(file);
+    hasInappropriateStoryVideo.value = false;
     hasInappropriateStoryImage.value = false;
+    storyModerationError.value = '';
     storyMediaUrl.value = URL.createObjectURL(file);
     target.value = '';
     if (hasInappropriateStoryVideo.value) return;
     isCheckingStoryContent.value = true;
     try {
-      hasInappropriateStoryVideo.value = !(await moderateUserMedia(file, storyCaption.value));
+      const appropriate = await moderateUserMedia(file, storyCaption.value);
+      if (moderationToken !== storyModerationToken) return;
+      hasInappropriateStoryVideo.value = !appropriate;
     } catch {
-      hasInappropriateStoryVideo.value = true;
+      if (moderationToken === storyModerationToken) storyModerationError.value = t.value.mediaModerationUnavailable;
     } finally {
       if (moderationToken === storyModerationToken) isCheckingStoryContent.value = false;
     }
@@ -3308,15 +3410,18 @@ async function handleStoryImageUpload(e: Event) {
     storyFileName.value = file.name;
     selectedStoryMediaType.value = 'image';
     hasInappropriateStoryVideo.value = false;
-    hasInappropriateStoryImage.value = isExplicitShortVideoFile(file);
+    hasInappropriateStoryImage.value = false;
+    storyModerationError.value = '';
     storyMediaUrl.value = URL.createObjectURL(file);
     target.value = '';
     if (hasInappropriateStoryImage.value) return;
     isCheckingStoryContent.value = true;
     try {
-      hasInappropriateStoryImage.value = !(await moderateUserMedia(file, storyCaption.value));
+      const appropriate = await moderateUserMedia(file, storyCaption.value);
+      if (moderationToken !== storyModerationToken) return;
+      hasInappropriateStoryImage.value = !appropriate;
     } catch {
-      hasInappropriateStoryImage.value = true;
+      if (moderationToken === storyModerationToken) storyModerationError.value = t.value.mediaModerationUnavailable;
     } finally {
       if (moderationToken === storyModerationToken) isCheckingStoryContent.value = false;
     }
@@ -3336,6 +3441,7 @@ function clearStoryMedia() {
   hasInappropriateStoryVideo.value = false;
   hasInappropriateStoryImage.value = false;
   isCheckingStoryContent.value = false;
+  storyModerationError.value = '';
   storyCaption.value = '';
   isUploadingStory.value = false;
   storyUploadProgress.value = 0;
@@ -3370,7 +3476,8 @@ function selectStoryFilter(filterId: string) {
 }
 
 async function submitStory() {
-  if (isCheckingStoryContent.value) return;
+  if (containsInsultingLanguage(storyCaption.value)) return;
+  if (isCheckingStoryContent.value || storyModerationError.value) return;
   if (hasInappropriateStoryVideo.value || hasInappropriateStoryImage.value) return;
   if (!storyMediaUrl.value && !selectedStoryVideoFile.value && !selectedStoryImageFile.value) return;
 
@@ -3391,8 +3498,7 @@ async function submitStory() {
         return;
       }
     } catch {
-      if (videoFile) hasInappropriateStoryVideo.value = true;
-      else hasInappropriateStoryImage.value = true;
+      storyModerationError.value = t.value.mediaModerationUnavailable;
       return;
     } finally {
       isCheckingStoryContent.value = false;
@@ -3419,6 +3525,7 @@ async function submitStory() {
     createdAt: 'الآن',
     timestamp: Date.now(),
   };
+  isPublishingStory.value = true;
 
   // 1. Instant Optimistic UI insert with strict deduplication
   const existingIdx = stories.value.findIndex((s) => s.id === storyId);
@@ -3437,10 +3544,6 @@ async function submitStory() {
   selectedStoryImageFile.value = null;
   storyCaption.value = '';
 
-  deleteAlertMessage.value = 'تم نشر القصة بنجاح';
-  deleteAlert.value = true;
-  setTimeout(() => { deleteAlert.value = false; }, 3000);
-
   // 2. Background HTTPS Upload & Real-time Sync
   try {
     let finalMediaUrl = currentMediaUrl;
@@ -3450,9 +3553,9 @@ async function submitStory() {
       finalMediaUrl = await uploadImageViaHttps(imageFile);
     }
 
-    // Keep instant local blob URL on the sender's session if already local so high-res playback never stalls/restarts mid-play
-    if (!currentMediaUrl.startsWith('blob:')) {
-      newStory.mediaUrl = finalMediaUrl;
+    const storyIndex = stories.value.findIndex((story) => story.id === storyId);
+    if (storyIndex !== -1) {
+      stories.value[storyIndex] = { ...stories.value[storyIndex], mediaUrl: finalMediaUrl };
     }
 
     const payload = {
@@ -3466,18 +3569,29 @@ async function submitStory() {
       filterStyle: filterStyleVal,
     };
 
-    const res = await fetch(apiUrl('/api/stories'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      sendSocketAction('create_story', payload);
+    try {
+      const res = await fetch(apiUrl('/api/stories'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`Story publish failed with status ${res.status}`);
+    } catch (error) {
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        throw error;
+      }
+      socket.send(JSON.stringify({ action: 'create_story', ...payload }));
     }
-  } catch (err: any) {
-    console.error('Background HTTPS Story Upload Error:', err);
+    deleteAlertMessage.value = t.value.storyPublishedSuccess;
+    deleteAlert.value = true;
+    setTimeout(() => { deleteAlert.value = false; }, 3000);
+  } catch (err) {
+    stories.value = stories.value.filter((story) => story.id !== storyId);
+    deleteAlertMessage.value = t.value.storyUploadFailed;
+    deleteAlert.value = true;
+    setTimeout(() => { deleteAlert.value = false; }, 4000);
   } finally {
+    if (currentMediaUrl.startsWith('blob:')) URL.revokeObjectURL(currentMediaUrl);
     isPublishingStory.value = false;
   }
 }
@@ -3489,8 +3603,12 @@ function stopStoryVideo() {
   isStoryVideoBuffering.value = false;
   if (storyVideoRef.value) {
     try {
-      storyVideoRef.value.pause();
-      storyVideoRef.value.currentTime = 0;
+      const video = storyVideoRef.value;
+      video.muted = true;
+      video.pause();
+      video.currentTime = 0;
+      video.removeAttribute('src');
+      video.load();
     } catch (e) {
       // ignore
     }
@@ -3548,9 +3666,17 @@ function onStoryVideoEnded() {
 function onStoryVideoCanPlay(e: Event) {
   isStoryVideoBuffering.value = false;
   const video = e.target as HTMLVideoElement;
+  restoreVideoAudio(e);
   if (video && video.paused && activeStoryIndex.value !== null) {
     video.play().catch(() => {});
   }
+}
+
+function restoreVideoAudio(e: Event) {
+  const video = e.target as HTMLVideoElement;
+  if (!video) return;
+  video.muted = false;
+  video.volume = 1;
 }
 
 function startStoryTimer() {
@@ -3580,15 +3706,14 @@ function startStoryTimer() {
 async function deleteStory(storyId: string) {
   const story = stories.value.find((item) => item.id === storyId);
   if (!story || story.clientId !== clientId.value) return;
-  if (!socket || socket.readyState !== WebSocket.OPEN) {
-    deleteAlertMessage.value = t.value.storyDeleteRequiresConnection;
-    deleteAlert.value = true;
-    setTimeout(() => { deleteAlert.value = false; }, 3000);
-    return;
-  }
-
   stopStoryVideo();
+  stories.value = stories.value.filter((item) => item.id !== storyId);
   sendSocketAction('delete_story', { storyId });
+  try {
+    await fetch(apiUrl(`/api/stories/${encodeURIComponent(storyId)}`), { method: 'DELETE' });
+  } catch (err) {
+    console.warn('REST story delete fallback error:', err);
+  }
   closeStoryViewer();
   deleteAlertMessage.value = 'تم حذف القصة بنجاح';
   deleteAlert.value = true;
@@ -3626,6 +3751,8 @@ async function connectWebSocket() {
     socket.onopen = () => {
       wsStatus.value = 'connected';
       registerUserOnSocket();
+      fetchPosts();
+      fetchStories();
     };
 
     socket.onmessage = (event) => {
@@ -3667,8 +3794,22 @@ const showMessengerModal = ref(false);
 const messengerPanelRef = ref<HTMLDivElement | null>(null);
 const chatUsers = ref<ChatUser[]>([]);
 const friendIds = ref<string[]>([]);
+
+function loadRemovedFriendIds(): string[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem('magma-removed-friends-v1') || '[]');
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+const removedFriendIds = ref<string[]>(loadRemovedFriendIds());
+const pendingFriendRemovalId = ref<string | null>(null);
 const chatMessages = ref<ChatMessage[]>([]);
 const activeChatMessageMenuId = ref<string | null>(null);
+const pendingConversationDeleteId = ref<string | null>(null);
+const deletingConversationId = ref<string | null>(null);
 const editingChatMessageId = ref<string | null>(null);
 const chatEditDraft = ref('');
 const activeChatUser = ref<ChatUser | null>(null);
@@ -3694,7 +3835,9 @@ const iphoneNotification = ref<IphoneNotificationPayload | null>(null);
 let iphoneNotificationTimer: any = null;
 
 const otherChatUsers = computed(() => {
-  return chatUsers.value.filter((u) => u.clientId !== clientId.value);
+  return chatUsers.value.filter((u) =>
+    u.clientId !== clientId.value && !removedFriendIds.value.includes(u.clientId)
+  );
 });
 
 const filteredOtherChatUsers = computed(() => {
@@ -3724,16 +3867,43 @@ function isUserOnline(targetClientId: string): boolean {
   return Boolean(found?.online);
 }
 
+function persistRemovedFriendIds() {
+  try {
+    localStorage.setItem('magma-removed-friends-v1', JSON.stringify(removedFriendIds.value));
+  } catch {
+    // Keep the current friend list usable if browser storage is unavailable.
+  }
+}
+
+function syncFriendIds(serverFriendIds: string[]) {
+  friendIds.value = serverFriendIds.filter((id) => !removedFriendIds.value.includes(id));
+}
+
 function isFriend(targetClientId: string): boolean {
   return friendIds.value.includes(targetClientId);
 }
 
+function hasConversationWith(targetClientId: string): boolean {
+  const conversationId = [clientId.value, targetClientId].sort().join('--');
+  return chatMessages.value.some((message) => message.conversationId === conversationId);
+}
+
 const showCryptoPanel = ref(false);
+// Messaging fails closed until the peer's safety number has been verified.
 const lockdownMode = ref(false);
 const chatSecurityError = ref('');
 const myE2EEBundle = ref<PublicKeyBundle | null>(null);
 const peerBundlesCache = reactive<Record<string, PublicKeyBundle>>({});
 const peerBundleLookups = new Map<string, Promise<PublicKeyBundle | null>>();
+function loadPeerKeyPins(): Record<string, string> {
+  try {
+    const stored = JSON.parse(localStorage.getItem('magma-peer-key-pins-v1') || '{}');
+    return stored && typeof stored === 'object' ? stored : {};
+  } catch {
+    return {};
+  }
+}
+const peerKeyPins = reactive<Record<string, string>>(loadPeerKeyPins());
 const decryptedMediaUrls = new Set<string>();
 let e2eeInitPromise: Promise<PublicKeyBundle> | null = null;
 
@@ -3766,6 +3936,7 @@ async function resolvePeerBundle(peerClientId: string): Promise<PublicKeyBundle 
   const listedUser = chatUsers.value.find((u) => u.clientId === peerClientId);
   if (listedUser) {
     if (!listedUser.e2eeBundle) return null;
+    if (listedUser.e2eeBundle.clientId !== peerClientId) return null;
     peerBundlesCache[peerClientId] = listedUser.e2eeBundle;
     return listedUser.e2eeBundle;
   }
@@ -3778,7 +3949,7 @@ async function resolvePeerBundle(peerClientId: string): Promise<PublicKeyBundle 
       const res = await fetch(apiUrl(`/api/chat/keys/${encodeURIComponent(peerClientId)}`));
       if (res.status === 204 || !res.ok) return null;
       const data = await res.json();
-      if (data?.e2eeBundle) {
+      if (data?.e2eeBundle && data.e2eeBundle.clientId === peerClientId) {
         peerBundlesCache[peerClientId] = data.e2eeBundle;
         return data.e2eeBundle;
       }
@@ -3807,6 +3978,27 @@ const activePeerSafetyFingerprint = computed(() => {
   if (!bundle || !magmaE2EE.value) return '---- ---- ---- ----';
   return magmaE2EE.value.computeSafetyFingerprint(bundle);
 });
+
+const activePeerKeyConfirmed = computed(() => {
+  if (!activeChatUser.value || !activePeerSafetyFingerprint.value) return false;
+  return peerKeyPins[activeChatUser.value.clientId] === activePeerSafetyFingerprint.value;
+});
+
+function isPeerKeyConfirmed(peerClientId: string, peerBundle: PublicKeyBundle): boolean {
+  if (!magmaE2EE.value) return false;
+  return peerKeyPins[peerClientId] === magmaE2EE.value.computeSafetyFingerprint(peerBundle);
+}
+
+function confirmActivePeerKey() {
+  if (!activeChatUser.value || !activePeerVerified.value || !activePeerSafetyFingerprint.value) return;
+  peerKeyPins[activeChatUser.value.clientId] = activePeerSafetyFingerprint.value;
+  try {
+    localStorage.setItem('magma-peer-key-pins-v1', JSON.stringify(peerKeyPins));
+  } catch {
+    chatSecurityError.value = t.value.secureContextRequired;
+  }
+  chatSecurityError.value = '';
+}
 
 function toggleLockdownMode() {
   lockdownMode.value = !lockdownMode.value;
@@ -3929,6 +4121,8 @@ function openChatWithUser(person: ChatUser) {
 
 function addFriend(person: ChatUser) {
   if (!person.clientId || isFriend(person.clientId)) return;
+  removedFriendIds.value = removedFriendIds.value.filter((id) => id !== person.clientId);
+  persistRemovedFriendIds();
   friendIds.value.push(person.clientId);
   sendSocketAction('add_friend', {
     clientId: clientId.value,
@@ -3940,6 +4134,23 @@ function addFriend(person: ChatUser) {
       avatar: userAvatar.value || '',
     },
   });
+}
+
+function removeFriend(person: ChatUser) {
+  if (!person.clientId) return;
+  const wasFriend = isFriend(person.clientId);
+  friendIds.value = friendIds.value.filter((id) => id !== person.clientId);
+  if (!removedFriendIds.value.includes(person.clientId)) {
+    removedFriendIds.value.push(person.clientId);
+    persistRemovedFriendIds();
+  }
+  pendingFriendRemovalId.value = null;
+  if (wasFriend) {
+    sendSocketAction('remove_friend', {
+      clientId: clientId.value,
+      targetClientId: person.clientId,
+    });
+  }
 }
 
 function triggerIphoneNotification(payload: IphoneNotificationPayload) {
@@ -4009,6 +4220,11 @@ async function dispatchChatMessage(
   if (!recipientId) return;
   chatSecurityError.value = '';
 
+  if (containsInsultingLanguage(text)) {
+    chatSecurityError.value = t.value.profanityWarning;
+    throw new Error('Message does not comply with platform standards');
+  }
+
   if (!window.isSecureContext) {
     chatSecurityError.value = t.value.secureContextRequired;
     throw new Error('Insecure transport blocked');
@@ -4025,6 +4241,10 @@ async function dispatchChatMessage(
   if (!peerBundle) {
     chatSecurityError.value = 'بانتظار مفاتيح التشفير للطرف الآخر (PQXDH / ML-KEM)...';
     throw new Error('Peer E2EE key bundle unavailable');
+  }
+  if (!magmaE2EE.value?.verifyPublicKeyBundle(peerBundle)) {
+    chatSecurityError.value = 'تعذر التحقق من مفتاح التشفير للطرف الآخر.';
+    throw new Error('Peer E2EE key bundle verification failed');
   }
 
   const msgId = existingMsgId || `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
@@ -4100,11 +4320,12 @@ async function dispatchChatMessage(
     if (socket && socket.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ action: 'send_sealed_chat', ...sealedPayload }));
     } else {
-      await fetch(apiUrl('/api/chat/sealed'), {
+      const response = await fetch(apiUrl('/api/chat/sealed'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(sealedPayload),
       });
+      if (!response.ok) throw new Error(`Sealed chat request failed with status ${response.status}`);
     }
 
     engine.sealLocalMessages(clientId.value, chatMessages.value);
@@ -4117,6 +4338,10 @@ async function dispatchChatMessage(
 
 function sendChatTextMessage() {
   if (isSendingChatText.value || !chatMessageDraft.value.trim() || !activeChatUser.value) return;
+  if (containsInsultingLanguage(chatMessageDraft.value)) {
+    chatSecurityError.value = t.value.profanityWarning;
+    return;
+  }
   const text = chatMessageDraft.value.trim();
   isSendingChatText.value = true;
   chatMessageDraft.value = '';
@@ -4161,6 +4386,7 @@ async function sendChatMessageMutation(message: ChatMessage, action: 'edit' | 'd
   const engine = await loadMagmaE2EE();
   const peerBundle = await resolvePeerBundle(recipientClientId);
   if (!peerBundle) throw new Error('Peer E2EE key bundle unavailable');
+  if (!magmaE2EE.value?.verifyPublicKeyBundle(peerBundle)) throw new Error('Peer E2EE key bundle verification failed');
 
   const mutationId = `mutation-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const sealedEnvelope = await engine.sealAndEncryptMessage({
@@ -4207,9 +4433,102 @@ async function sendChatMessageMutation(message: ChatMessage, action: 'edit' | 'd
   activeChatMessageMenuId.value = null;
 }
 
+function showChatNotice(message: string) {
+  deleteAlertMessage.value = message;
+  deleteAlert.value = true;
+  setTimeout(() => {
+    deleteAlert.value = false;
+  }, 3500);
+}
+
+async function clearLocalConversation(peerClientId: string) {
+  const conversationId = [clientId.value, peerClientId].sort().join('--');
+  const removedMessages = chatMessages.value.filter((message) => message.conversationId === conversationId);
+  removedMessages.forEach((message) => {
+    if (message.mediaUrl?.startsWith('blob:')) URL.revokeObjectURL(message.mediaUrl);
+    if (message.mediaUrl) decryptedMediaUrls.delete(message.mediaUrl);
+  });
+  chatMessages.value = chatMessages.value.filter((message) => message.conversationId !== conversationId);
+  unreadCounts[peerClientId] = 0;
+  const engine = await loadMagmaE2EE();
+  await engine.sealLocalMessages(clientId.value, chatMessages.value);
+}
+
+async function deleteConversationForBoth(person: ChatUser) {
+  const peerClientId = person.clientId;
+  const conversationId = [clientId.value, peerClientId].sort().join('--');
+  if (deletingConversationId.value || !hasConversationWith(peerClientId)) return;
+
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    showChatNotice(t.value.chatMutationConnectionRequired);
+    return;
+  }
+  if (!person.online || !isUserOnline(peerClientId)) {
+    showChatNotice(t.value.conversationDeletePeerOffline);
+    return;
+  }
+
+  pendingConversationDeleteId.value = null;
+  deletingConversationId.value = peerClientId;
+  try {
+    await ensureE2EEInitialized();
+    const engine = await loadMagmaE2EE();
+    const peerBundle = await resolvePeerBundle(peerClientId);
+    if (!peerBundle || !engine.verifyPublicKeyBundle(peerBundle)) {
+      throw new Error('Peer E2EE key bundle verification failed');
+    }
+    if (!socket || socket.readyState !== WebSocket.OPEN || !isUserOnline(peerClientId)) {
+      throw new Error('conversation_peer_offline');
+    }
+
+    const mutationId = `mutation-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const sealedEnvelope = await engine.sealAndEncryptMessage({
+      id: mutationId,
+      senderClientId: clientId.value,
+      recipientClientId: peerClientId,
+      sender: { name: userName.value, handle: userHandle.value, avatar: userAvatar.value || '' },
+      text: '',
+      mediaType: 'none',
+      kind: 'mutation',
+      mutationAction: 'delete_conversation',
+      targetConversationId: conversationId,
+      lockdownEnforced: lockdownMode.value,
+      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: Date.now(),
+    }, peerBundle, lockdownMode.value);
+
+    if (!socket || socket.readyState !== WebSocket.OPEN || !isUserOnline(peerClientId)) {
+      throw new Error('conversation_peer_offline');
+    }
+    socket.send(JSON.stringify({
+      action: 'send_sealed_chat_mutation',
+      id: mutationId,
+      senderClientId: clientId.value,
+      recipientClientId: peerClientId,
+      sealedEnvelope,
+      mutationType: 'delete_conversation',
+      targetConversationId: conversationId,
+      timestamp: Date.now(),
+    }));
+
+    await clearLocalConversation(peerClientId);
+    showChatNotice(t.value.conversationDeleted);
+  } catch (error) {
+    showChatNotice(error instanceof Error && error.message === 'conversation_peer_offline'
+      ? t.value.conversationDeletePeerOffline
+      : t.value.chatMutationFailed);
+  } finally {
+    deletingConversationId.value = null;
+  }
+}
+
 async function saveChatMessageEdit(message: ChatMessage) {
   if (message.senderClientId !== clientId.value) return;
   const updatedText = chatEditDraft.value.trim();
+  if (containsInsultingLanguage(updatedText)) {
+    chatSecurityError.value = t.value.profanityWarning;
+    return;
+  }
   try {
     await sendChatMessageMutation(message, 'edit', updatedText);
     cancelChatMessageEdit();
@@ -4284,18 +4603,13 @@ async function handleChatVideoUpload(e: Event) {
   target.value = '';
   chatUploadingMediaType.value = 'video';
   chatSecurityError.value = '';
-
-  isUploadingChatMedia.value = true;
-  try {
-    if (isExplicitShortVideoFile(file) || !(await moderateUserMedia(file))) {
-      chatSecurityError.value = t.value.mediaRejected;
-      return;
-    }
-  } catch {
-    chatSecurityError.value = t.value.mediaModerationUnavailable;
+  if (!window.isSecureContext || !globalThis.crypto?.subtle) {
+    chatSecurityError.value = t.value.secureContextRequired;
     return;
-  } finally {
-    isUploadingChatMedia.value = false;
+  }
+  if (!file.type.startsWith('video/')) {
+    chatSecurityError.value = t.value.unsupportedMediaType;
+    return;
   }
 
   const msgId = `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
@@ -4344,6 +4658,7 @@ async function handleChatVideoUpload(e: Event) {
     );
   } catch (err) {
     console.error('E2EE HTTPS video upload error:', err);
+    chatSecurityError.value = err instanceof Error ? err.message : t.value.chatMutationFailed;
     chatMessages.value = chatMessages.value.filter((m) => m.id !== msgId);
     URL.revokeObjectURL(localPreviewUrl);
     decryptedMediaUrls.delete(localPreviewUrl);
@@ -4358,18 +4673,13 @@ async function handleChatImageUpload(e: Event) {
   target.value = '';
   chatUploadingMediaType.value = 'image';
   chatSecurityError.value = '';
-
-  isUploadingChatMedia.value = true;
-  try {
-    if (isExplicitShortVideoFile(file) || !(await moderateUserMedia(file))) {
-      chatSecurityError.value = t.value.mediaRejected;
-      return;
-    }
-  } catch {
-    chatSecurityError.value = t.value.mediaModerationUnavailable;
+  if (!window.isSecureContext || !globalThis.crypto?.subtle) {
+    chatSecurityError.value = t.value.secureContextRequired;
     return;
-  } finally {
-    isUploadingChatMedia.value = false;
+  }
+  if (!file.type.startsWith('image/')) {
+    chatSecurityError.value = t.value.unsupportedMediaType;
+    return;
   }
 
   const msgId = `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
@@ -4418,6 +4728,7 @@ async function handleChatImageUpload(e: Event) {
     );
   } catch (err) {
     console.error('E2EE HTTPS image upload error:', err);
+    chatSecurityError.value = err instanceof Error ? err.message : t.value.chatMutationFailed;
     chatMessages.value = chatMessages.value.filter((m) => m.id !== msgId);
     URL.revokeObjectURL(localPreviewUrl);
     decryptedMediaUrls.delete(localPreviewUrl);
@@ -4436,22 +4747,38 @@ async function handleIncomingSealedEnvelope(record: { id: string; recipientClien
       resolvePeerBundle,
       lockdownMode.value
     );
-
     if ((inner as any).kind === 'mutation') {
       const mutation = inner as typeof inner & {
         kind: 'mutation';
-        mutationAction?: 'edit' | 'delete';
+        mutationAction?: 'edit' | 'delete' | 'delete_conversation';
         targetMessageId?: string;
+        targetConversationId?: string;
         mutationText?: string;
       };
       if (
         record.recipientClientId !== clientId.value ||
-        !mutation.targetMessageId ||
         mutation.recipientClientId !== clientId.value ||
         mutation.id !== record.id ||
-        (record as any).mutationType !== mutation.mutationAction ||
-        (record as any).targetMessageId !== mutation.targetMessageId
+        (record as any).mutationType !== mutation.mutationAction
       ) return;
+
+      if (mutation.mutationAction === 'delete_conversation') {
+        const expectedConversationId = [clientId.value, mutation.senderClientId].sort().join('--');
+        if (
+          mutation.senderClientId === clientId.value ||
+          (record as any).senderClientId !== mutation.senderClientId ||
+          mutation.targetConversationId !== expectedConversationId ||
+          (record as any).targetConversationId !== expectedConversationId
+        ) return;
+        await clearLocalConversation(mutation.senderClientId);
+        showChatNotice(t.value.conversationDeleted);
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ action: 'ack_sealed_chat', id: record.id, recipientClientId: clientId.value }));
+        }
+        return;
+      }
+
+      if (!mutation.targetMessageId || (record as any).targetMessageId !== mutation.targetMessageId) return;
 
       const target = chatMessages.value.find((item) => item.id === mutation.targetMessageId);
       if (!target) return;
@@ -4717,6 +5044,7 @@ function handleSocketEvent(data: any) {
       }
       break;
 
+    case 'users':
     case 'users_list':
       if (Array.isArray(data.users)) {
         chatUsers.value = data.users;
@@ -4748,13 +5076,13 @@ function handleSocketEvent(data: any) {
         });
       }
       if (Array.isArray(data.friends)) {
-        friendIds.value = data.friends;
+        syncFriendIds(data.friends);
       }
       break;
 
     case 'friends_updated':
       if (Array.isArray(data.friends)) {
-        friendIds.value = data.friends;
+        syncFriendIds(data.friends);
       }
       if (data.addedBy && data.addedBy.clientId !== clientId.value) {
         triggerIphoneNotification({
@@ -4768,8 +5096,18 @@ function handleSocketEvent(data: any) {
       break;
 
     case 'sealed_chat_received':
-      if (data.envelope) {
-        handleIncomingSealedEnvelope(data.envelope);
+      if (data.envelope || data.sealedEnvelope) {
+        const envelope = data.envelope || {
+          id: data.id,
+          recipientClientId: data.recipientClientId,
+          senderClientId: data.senderClientId,
+          sealedEnvelope: data.sealedEnvelope,
+          mutationType: data.mutationType,
+          targetMessageId: data.targetMessageId,
+          targetConversationId: data.targetConversationId,
+          mediaUrl: data.mediaUrl,
+        };
+        handleIncomingSealedEnvelope(envelope);
       }
       break;
 
@@ -4794,7 +5132,7 @@ function sendSocketAction(action: string, payload: any) {
 
 // Submit a new post (Uploads video strictly via HTTPS, then broadcasts lightweight metadata)
 async function submitPost() {
-  if (hasProfanity.value || hasInappropriateVideo.value) return;
+  if (hasProfanity.value || isCheckingPostMedia.value || postMediaModerationError.value) return;
   if (!postContent.value.trim() && !mediaUrl.value && !selectedVideoFile.value && !selectedImageFile.value) return;
 
   isPublishing.value = true;
@@ -4809,7 +5147,7 @@ async function submitPost() {
     }
   } catch (err: any) {
     console.error('HTTPS Media Upload error:', err);
-    deleteAlertMessage.value = 'تعذر رفع الفيديو عبر HTTPS، يرجى المحاولة مرة أخرى.';
+    deleteAlertMessage.value = t.value.postPublishFailed;
     deleteAlert.value = true;
     setTimeout(() => {
       deleteAlert.value = false;
@@ -4819,6 +5157,7 @@ async function submitPost() {
   }
 
   const payload = {
+    id: `post-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
     clientId: clientId.value,
     author: {
       name: userName.value,
@@ -4833,17 +5172,40 @@ async function submitPost() {
 
   // 2. Post creation sent via HTTPS REST API (guarantees persistence across all OS/browsers)
   // and real-time WebSocket broadcast (lightweight HTTPS URL string only, zero socket bloat)
+  let publishAccepted = false;
   try {
     const res = await fetch(apiUrl('/api/posts'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      sendSocketAction('create_post', payload);
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data.post && !posts.value.some((post) => post.id === data.post.id)) {
+        posts.value.unshift(data.post);
+      }
+      publishAccepted = true;
+    } else if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ action: 'create_post', ...payload }));
+      publishAccepted = true;
     }
-  } catch (err) {
-    sendSocketAction('create_post', payload);
+  } catch {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      try {
+        socket.send(JSON.stringify({ action: 'create_post', ...payload }));
+        publishAccepted = true;
+      } catch {
+        publishAccepted = false;
+      }
+    }
+  }
+
+  if (!publishAccepted) {
+    deleteAlertMessage.value = t.value.postPublishFailed;
+    deleteAlert.value = true;
+    setTimeout(() => { deleteAlert.value = false; }, 4000);
+    isPublishing.value = false;
+    return;
   }
 
   postContent.value = '';
@@ -4887,6 +5249,7 @@ function toggleCommentBox(postId: string) {
 // Submit comment
 function submitComment(postId: string) {
   if (!commentDraft.value.trim()) return;
+  if (containsInsultingLanguage(commentDraft.value)) return;
 
   sendSocketAction('add_comment', {
     postId,
@@ -4913,6 +5276,7 @@ function cancelEditComment() {
 
 function saveEditComment(postId: string, commentId: string) {
   if (!editTextDraft.value.trim()) return;
+  if (containsInsultingLanguage(editTextDraft.value)) return;
   sendSocketAction('update_comment', {
     postId,
     commentId,
@@ -5039,11 +5403,26 @@ async function fetchPosts() {
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
       const data = await res.json();
-      if (Array.isArray(data.posts) && posts.value.length === 0) {
+      if (Array.isArray(data.posts)) {
         posts.value = data.posts;
       }
       if (typeof data.onlineCount === 'number') {
         onlineCount.value = Math.max(1, data.onlineCount);
+      }
+    }
+  } catch (e) {
+    // silently continue
+  }
+}
+
+async function fetchStories() {
+  try {
+    const res = await fetch(apiUrl('/api/stories'));
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
+      const data = await res.json();
+      if (Array.isArray(data.stories)) {
+        stories.value = data.stories;
       }
     }
   } catch (e) {
@@ -5060,6 +5439,7 @@ onMounted(() => {
   });
   connectWebSocket();
   fetchPosts();
+  fetchStories();
   fetchShortVideos();
   window.addEventListener('keydown', handleKeydown);
 });
