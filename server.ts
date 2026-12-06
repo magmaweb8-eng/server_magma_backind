@@ -1977,5 +1977,5 @@ const configuredPort = Number(process.env.PORT);
 const serverPort = Number.isInteger(configuredPort) && configuredPort > 0 && configuredPort <= 65_535
   ? configuredPort
   : 3000;
-httpServer.listen(serverPort, '127.0.0.1', () => console.log(`Server running on http://127.0.0.1:${serverPort}`));
+httpServer.listen(serverPort, '0.0.0.0', () => console.log(`Server running on port ${serverPort}`));
 
