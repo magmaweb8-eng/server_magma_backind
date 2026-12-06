@@ -11,6 +11,10 @@ export default defineConfig(({ mode }) => {
     ? { cert: readFileSync(tlsCertFile), key: readFileSync(tlsKeyFile) }
     : undefined;
 
+  // In dev, proxy to Render if no local server URL is set
+  const backendTarget = env.VITE_API_URL || 'https://server-magma-backind-3.onrender.com';
+  const wsTarget = env.VITE_WS_URL || 'wss://server-magma-backind-3.onrender.com';
+
   return {
     plugins: [vue(), tailwindcss()],
     base: mode === 'github' ? './' : '/',
@@ -25,20 +29,22 @@ export default defineConfig(({ mode }) => {
       https,
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:3000',
+          target: backendTarget,
           changeOrigin: true,
+          secure: backendTarget.startsWith('https'),
         },
         '/ws': {
-          target: 'ws://127.0.0.1:3000',
+          target: wsTarget,
           ws: true,
           changeOrigin: true,
+          secure: wsTarget.startsWith('wss'),
         },
         '/uploads': {
-          target: 'http://127.0.0.1:3000',
+          target: backendTarget,
           changeOrigin: true,
+          secure: backendTarget.startsWith('https'),
         },
       },
     },
   };
 });
-
