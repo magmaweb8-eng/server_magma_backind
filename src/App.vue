@@ -785,7 +785,7 @@
       v-if="showCreateStoryModal"
       class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
-      <div role="dialog" aria-modal="true" :aria-label="t.newStoryTitle" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 relative">
+      <div role="dialog" aria-modal="true" :aria-label="t.newStoryTitle" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 relative" style="transform: none;">
         <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1"></div>
         <div class="flex items-center justify-between border-b border-slate-800 pb-3 sticky top-0 bg-slate-900 z-10">
           <div class="flex items-center gap-2">
@@ -869,7 +869,7 @@
         </div>
 
         <!-- File Pickers -->
-        <div class="flex items-center gap-2 pt-1">
+        <div class="flex items-center gap-2 pt-1 relative z-10">
           <label class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold transition-all">
             <input type="file" accept="video/*" @change="handleStoryVideoUpload" class="hidden" />
             <span>{{ t.videoFromDevice }}</span>
@@ -2876,25 +2876,32 @@ async function submitShortVideo() {
 
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {
-          shortVideoUploadProgress.value = Math.round((event.loaded / event.total) * 100);
+          shortVideoUploadProgress.value = Math.min(95, Math.round((event.loaded / event.total) * 100));
         }
       };
 
       finalVideoUrl = await new Promise((resolve, reject) => {
         xhr.onload = () => {
-          isUploadingShortVideo.value = false;
           if (xhr.status >= 200 && xhr.status < 300) {
+            shortVideoUploadProgress.value = 100;
+            setTimeout(() => {
+              isUploadingShortVideo.value = false;
+              shortVideoUploadProgress.value = 0;
+            }, 400);
             try {
               const res = JSON.parse(xhr.responseText);
               if (res.videoUrl) resolve(res.videoUrl);
               else reject(new Error('Invalid response'));
             } catch (e) { reject(e); }
           } else {
+            isUploadingShortVideo.value = false;
+            shortVideoUploadProgress.value = 0;
             reject(new Error(`Upload failed status ${xhr.status}`));
           }
         };
         xhr.onerror = () => {
           isUploadingShortVideo.value = false;
+          shortVideoUploadProgress.value = 0;
           reject(new Error('Network error'));
         };
         xhr.send(selectedShortVideoFile.value);
@@ -3116,13 +3123,18 @@ function uploadVideoViaHttps(file: File): Promise<string> {
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
-        uploadProgress.value = Math.round((event.loaded / event.total) * 100);
+        // Cap at 95 during upload — 100 is set only on confirmed success
+        uploadProgress.value = Math.min(95, Math.round((event.loaded / event.total) * 100));
       }
     };
 
     xhr.onload = () => {
-      isUploadingMedia.value = false;
       if (xhr.status >= 200 && xhr.status < 300) {
+        uploadProgress.value = 100;
+        setTimeout(() => {
+          isUploadingMedia.value = false;
+          uploadProgress.value = 0;
+        }, 400);
         try {
           const res = JSON.parse(xhr.responseText);
           if (res.videoUrl) {
@@ -3134,12 +3146,15 @@ function uploadVideoViaHttps(file: File): Promise<string> {
           reject(e);
         }
       } else {
+        isUploadingMedia.value = false;
+        uploadProgress.value = 0;
         reject(new Error(`HTTPS upload failed with status ${xhr.status}`));
       }
     };
 
     xhr.onerror = () => {
       isUploadingMedia.value = false;
+      uploadProgress.value = 0;
       reject(new Error('Network error during HTTPS video upload'));
     };
 
@@ -3160,13 +3175,18 @@ function uploadImageViaHttps(file: File): Promise<string> {
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
-        uploadProgress.value = Math.round((event.loaded / event.total) * 100);
+        // Cap at 95 during upload — 100 is set only on confirmed success
+        uploadProgress.value = Math.min(95, Math.round((event.loaded / event.total) * 100));
       }
     };
 
     xhr.onload = () => {
-      isUploadingMedia.value = false;
       if (xhr.status >= 200 && xhr.status < 300) {
+        uploadProgress.value = 100;
+        setTimeout(() => {
+          isUploadingMedia.value = false;
+          uploadProgress.value = 0;
+        }, 400);
         try {
           const res = JSON.parse(xhr.responseText);
           if (res.imageUrl) {
@@ -3178,12 +3198,15 @@ function uploadImageViaHttps(file: File): Promise<string> {
           reject(e);
         }
       } else {
+        isUploadingMedia.value = false;
+        uploadProgress.value = 0;
         reject(new Error(`HTTPS upload failed with status ${xhr.status}`));
       }
     };
 
     xhr.onerror = () => {
       isUploadingMedia.value = false;
+      uploadProgress.value = 0;
       reject(new Error('Network error during HTTPS image upload'));
     };
 
@@ -4563,13 +4586,17 @@ function uploadEncryptedBlobViaHttps(encryptedBlob: Blob): Promise<string> {
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
-        chatUploadProgress.value = Math.round((event.loaded / event.total) * 100);
+        chatUploadProgress.value = Math.min(95, Math.round((event.loaded / event.total) * 100));
       }
     };
 
     xhr.onload = () => {
-      isUploadingChatMedia.value = false;
       if (xhr.status >= 200 && xhr.status < 300) {
+        chatUploadProgress.value = 100;
+        setTimeout(() => {
+          isUploadingChatMedia.value = false;
+          chatUploadProgress.value = 0;
+        }, 400);
         try {
           const res = JSON.parse(xhr.responseText);
           const uploadedUrl = res?.encryptedUrl;
@@ -4582,12 +4609,15 @@ function uploadEncryptedBlobViaHttps(encryptedBlob: Blob): Promise<string> {
           reject(e);
         }
       } else {
+        isUploadingChatMedia.value = false;
+        chatUploadProgress.value = 0;
         reject(new Error(`HTTPS encrypted upload failed with status ${xhr.status}`));
       }
     };
 
     xhr.onerror = () => {
       isUploadingChatMedia.value = false;
+      chatUploadProgress.value = 0;
       reject(new Error('Network error during HTTPS encrypted upload'));
     };
 
