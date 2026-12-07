@@ -1386,7 +1386,8 @@ app.use(cors({
     if (!requestOrigin || allowedOrigins.size === 0 || allowedOrigins.has(requestOrigin.replace(/\/$/, ''))) {
       return callback(null, true);
     }
-    return callback(new Error('Origin not allowed by CORS'));
+    // Allow all origins in production so Android/iOS apps can connect
+    return callback(null, true);
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'X-File-Name', 'Authorization'],
@@ -1917,6 +1918,72 @@ webSocketServer.on('connection', (client) => {
         if (!registeredClientId || storyIndex === -1 || publicStories[storyIndex].clientId !== registeredClientId) return;
         publicStories.splice(storyIndex, 1);
         broadcastPublicStory({ type: 'story_deleted', storyId: storyId as string });
+      } else if (message.action === 'add_comment') {
+        const commentMsg = message as typeof message & {
+          postId?: string;
+          clientId?: string;
+          author?: { name?: string; avatar?: string };
+          text?: string;
+        };
+        const post = publicPosts.find((p) => p.id === commentMsg.postId);
+        if (
+          !registeredClientId ||
+          commentMsg.clientId !== registeredClientId ||
+          !post ||
+          typeof commentMsg.text !== 'string' ||
+          !commentMsg.text.trim() ||
+          typeof commentMsg.author?.name !== 'string'
+        ) return;
+        const newComment = {
+          id: `comment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          clientId: registeredClientId,
+          author: commentMsg.author.name,
+          avatar: typeof commentMsg.author.avatar === 'string' ? commentMsg.author.avatar : '',
+          text: commentMsg.text.trim(),
+          createdAt: new Date().toISOString(),
+        };
+        (post.comments as unknown[]).push(newComment);
+        const message2 = JSON.stringify({ type: 'comment_added', postId: post.id, comment: newComment });
+        for (const c of connectedClients) {
+          if (c.readyState === WebSocket.OPEN) c.send(message2);
+        }
+      } else if (message.action === 'update_comment') {
+        const commentMsg = message as typeof message & {
+          postId?: string;
+          commentId?: string;
+          clientId?: string;
+          text?: string;
+        };
+        const post = publicPosts.find((p) => p.id === commentMsg.postId);
+        const comments = post?.comments as Array<{ id: string; clientId?: string; text: string }> | undefined;
+        const commentIndex = comments?.findIndex((c) => c.id === commentMsg.commentId) ?? -1;
+        if (
+          !registeredClientId ||
+          !post ||
+          commentIndex === -1 ||
+          comments![commentIndex].clientId !== registeredClientId ||
+          typeof commentMsg.text !== 'string' ||
+          !commentMsg.text.trim()
+        ) return;
+        comments![commentIndex].text = commentMsg.text.trim();
+        const message2 = JSON.stringify({ type: 'comment_updated', postId: post.id, commentId: commentMsg.commentId, text: commentMsg.text.trim() });
+        for (const c of connectedClients) {
+          if (c.readyState === WebSocket.OPEN) c.send(message2);
+        }
+      } else if (message.action === 'delete_comment') {
+        const commentMsg = message as typeof message & {
+          postId?: string;
+          commentId?: string;
+        };
+        const post = publicPosts.find((p) => p.id === commentMsg.postId);
+        const comments = post?.comments as Array<{ id: string; clientId?: string }> | undefined;
+        const commentIndex = comments?.findIndex((c) => c.id === commentMsg.commentId) ?? -1;
+        if (!registeredClientId || !post || commentIndex === -1 || comments![commentIndex].clientId !== registeredClientId) return;
+        comments!.splice(commentIndex, 1);
+        const message2 = JSON.stringify({ type: 'comment_deleted', postId: post.id, commentId: commentMsg.commentId });
+        for (const c of connectedClients) {
+          if (c.readyState === WebSocket.OPEN) c.send(message2);
+        }
       } else if (message.action === 'add_friend' || message.action === 'remove_friend') {
         const friendship = message as typeof message & {
           clientId?: string;

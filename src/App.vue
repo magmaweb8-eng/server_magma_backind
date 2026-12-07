@@ -3969,7 +3969,7 @@ async function resolvePeerBundle(peerClientId: string): Promise<PublicKeyBundle 
 
   const lookup = (async (): Promise<PublicKeyBundle | null> => {
     const maxAttempts = 4;
-    const delayMs = 1500;
+    const delayMs = 500;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         const res = await fetch(apiUrl(`/api/chat/keys/${encodeURIComponent(peerClientId)}`));
@@ -5085,6 +5085,34 @@ function handleSocketEvent(data: any) {
         setTimeout(() => {
           deleteAlert.value = false;
         }, 3500);
+      }
+      break;
+
+    case 'comment_added':
+      if (data.postId && data.comment) {
+        const post = posts.value.find((p) => p.id === data.postId);
+        if (post && !post.comments.some((c: any) => c.id === data.comment.id)) {
+          post.comments.push(data.comment);
+        }
+      }
+      break;
+
+    case 'comment_updated':
+      if (data.postId && data.commentId) {
+        const post = posts.value.find((p) => p.id === data.postId);
+        if (post) {
+          const c = post.comments.find((c: any) => c.id === data.commentId) as any;
+          if (c) c.text = data.text;
+        }
+      }
+      break;
+
+    case 'comment_deleted':
+      if (data.postId && data.commentId) {
+        const post = posts.value.find((p) => p.id === data.postId);
+        if (post) {
+          post.comments = post.comments.filter((c: any) => c.id !== data.commentId);
+        }
       }
       break;
 
