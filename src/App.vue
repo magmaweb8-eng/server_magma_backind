@@ -598,7 +598,7 @@
                       <div class="flex items-center gap-2">
                         <span class="text-[10px] text-slate-500">{{ c.createdAt }}</span>
                         <!-- Comment Action Buttons (Edit & Delete) -->
-                        <div v-if="editingCommentId !== c.id && (c.clientId === clientId || c.author === userName)" class="flex items-center gap-2">
+                        <div v-if="editingCommentId !== c.id && c.clientId === clientId" class="flex items-center gap-2">
                           <button @click="startEditComment(c)" class="text-[10px] text-slate-400 hover:text-emerald-400 font-bold transition-colors">{{ t.edit }}</button>
                           <button @click="deleteComment(post.id, c.id)" class="text-[10px] text-slate-400 hover:text-red-400 font-bold transition-colors">{{ t.delete }}</button>
                         </div>
@@ -997,7 +997,7 @@
             :disabled="isPublishingShortVideo || isCheckingShortVideo || Boolean(shortVideoModerationError) || hasInappropriateShortVideo || !shortVideoUrl || containsInsultingLanguage(shortVideoCaption)"
             class="flex-1 py-3 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center gap-2"
             :class="hasInappropriateShortVideo || isCheckingShortVideo || !shortVideoUrl
-              ? 'bg-emerald-500/20 text-emerald-200/45 border border-emerald-500/20 opacity-45 cursor-not-allowed shadow-none'
+              ? 'bg-slate-700 text-slate-400 border border-slate-600 cursor-not-allowed'
               : 'bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 text-slate-950 shadow-lg cursor-pointer active:scale-95'"
           >
             <svg v-if="isPublishingShortVideo" class="animate-spin h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
@@ -1024,7 +1024,7 @@
         <!-- Background Fullscreen Video Player (Tap anywhere to Pause / Play) -->
         <div
           @click="toggleShortVideoPlayPause"
-          @touchstart.passive="onShortVideoTouchStart"
+          @touchstart="onShortVideoTouchStart"
           @touchend="onShortVideoTouchEnd"
           @wheel.prevent="onShortVideoWheel"
           class="absolute inset-0 z-0 bg-black flex items-center justify-center cursor-pointer"
@@ -1166,7 +1166,7 @@
                     <div class="flex items-center gap-2">
                       <span class="text-[9px] text-slate-500">{{ c.createdAt }}</span>
                       <!-- Edit & Delete (if author / client) -->
-                      <div v-if="editingShortVideoCommentId !== c.id && (c.clientId === clientId || c.author === userName)" class="flex items-center gap-1.5">
+                      <div v-if="editingShortVideoCommentId !== c.id && c.clientId === clientId" class="flex items-center gap-1.5">
                         <button @click="startEditShortVideoComment(c)" class="text-[9px] text-slate-400 hover:text-emerald-400 font-bold">{{ t.edit }}</button>
                         <button @click="deleteShortVideoComment(shortVideos[activeShortVideoIndex].id, c.id)" class="text-[9px] text-slate-400 hover:text-red-400 font-bold">{{ t.delete }}</button>
                       </div>
@@ -2777,6 +2777,7 @@ function navigateShortVideo(direction: -1 | 1) {
 }
 
 function onShortVideoTouchStart(event: TouchEvent) {
+  event.preventDefault();
   shortVideoTouchStartY = event.changedTouches[0]?.clientY ?? null;
 }
 
@@ -2786,9 +2787,8 @@ function onShortVideoTouchEnd(event: TouchEvent) {
 
   const distance = shortVideoTouchStartY - endY;
   shortVideoTouchStartY = null;
-  if (Math.abs(distance) < 50) return;
+  if (Math.abs(distance) < 40) return;
 
-  event.preventDefault();
   navigateShortVideo(distance > 0 ? 1 : -1);
 }
 
