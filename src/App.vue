@@ -205,16 +205,16 @@
             </button>
           </div>
 
-          <!-- Horizontal Scrollable Container for Short Videos -->
-          <div v-if="shortVideos.length > 0" class="flex gap-3 overflow-x-auto pb-2 scrollbar-none snap-x">
+          <!-- Vertical Grid Container for Short Videos (like Facebook Reels) -->
+          <div v-if="shortVideos.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div
               v-for="(sv, idx) in shortVideos"
               :key="sv.id"
               @click="openShortVideoViewer(idx)"
-              class="snap-start shrink-0 w-48 bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-lg relative group flex flex-col justify-between cursor-pointer hover:border-emerald-400 transition-all hover:scale-[1.02]"
+              class="relative bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-lg group cursor-pointer hover:border-emerald-400 transition-all hover:scale-[1.02] aspect-[9/16]"
             >
-              <!-- Video Preview Thumbnail (Muted to prevent double audio echo) -->
-              <div class="relative w-full h-64 bg-black">
+              <!-- Video Preview Thumbnail -->
+              <div class="absolute inset-0 bg-black">
                 <video
                   :src="mediaSrc(sv.videoUrl)"
                   muted
@@ -233,35 +233,34 @@
 
               <!-- Author, Caption & Private Heart Like Button -->
               <div class="p-3 space-y-2 bg-slate-900/90">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 truncate">
-                    <div class="w-6 h-6 rounded-full bg-slate-800 overflow-hidden shrink-0 ring-1 ring-emerald-400">
-                      <img v-if="sv.author.avatar" :src="sv.author.avatar" class="w-full h-full object-cover" />
-                      <span v-else class="text-[10px] text-emerald-400 font-bold flex items-center justify-center h-full">{{ sv.author.name.charAt(0) }}</span>
-                    </div>
-                    <span class="text-xs font-bold text-white truncate">{{ sv.author.name }}</span>
+              <!-- Author + Caption overlay at bottom -->
+              <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+                <div class="flex items-center gap-2 truncate">
+                  <div class="w-6 h-6 rounded-full bg-slate-800 overflow-hidden shrink-0 ring-1 ring-emerald-400">
+                    <img v-if="sv.author.avatar" :src="sv.author.avatar" class="w-full h-full object-cover" />
+                    <span v-else class="text-[10px] text-emerald-400 font-bold flex items-center justify-center h-full">{{ sv.author.name.charAt(0) }}</span>
                   </div>
-
-                  <!-- Private Heart Like Button (Green / Black - Visible only to user) -->
-                  <button
-                    @click.stop="togglePrivateShortVideoLike(sv.id)"
-                    class="p-1.5 rounded-full transition-all cursor-pointer hover:scale-110 active:scale-95"
-                    :title="t.privateLikeTitle"
-                  >
-                    <svg
-                      class="w-5 h-5 transition-colors"
-                      :class="isShortVideoLiked(sv.id) ? 'text-black fill-black bg-slate-100 rounded-full p-0.5' : 'text-emerald-400 fill-none'"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
-                  </button>
+                  <span class="text-xs font-bold text-white truncate">{{ sv.author.name }}</span>
                 </div>
-
-                <p v-if="sv.caption" class="text-xs text-slate-300 font-medium line-clamp-2">{{ sv.caption }}</p>
+                <p v-if="sv.caption" class="text-[11px] text-slate-200 mt-1 line-clamp-2">{{ sv.caption }}</p>
               </div>
+
+              <!-- Private Heart Like Button -->
+              <button
+                @click.stop="togglePrivateShortVideoLike(sv.id)"
+                class="absolute top-2 right-2 p-1.5 rounded-full transition-all cursor-pointer hover:scale-110 active:scale-95 bg-black/40"
+                :title="t.privateLikeTitle"
+              >
+                <svg
+                  class="w-5 h-5 transition-colors"
+                  :class="isShortVideoLiked(sv.id) ? 'text-white fill-white' : 'text-emerald-400 fill-none'"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
             </div>
           </div>
           <div v-else class="text-xs text-slate-500 py-3 text-center">
@@ -586,7 +585,7 @@
             </div>
 
             <!-- Comments Drawer -->
-            <div v-if="activeCommentPostId === post.id" class="p-4 bg-slate-950/70 border-t border-slate-800 space-y-3">
+            <div v-if="activeCommentPostId === post.id" :id="`comment-box-${post.id}`" class="p-4 bg-slate-950/70 border-t border-slate-800 space-y-3">
               <div v-if="post.comments.length > 0" class="space-y-2 max-h-48 overflow-y-auto">
                 <div v-for="c in post.comments" :key="c.id" class="text-xs bg-slate-900/80 p-2.5 rounded-xl flex gap-2">
                   <div class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center shrink-0 text-emerald-400 font-bold text-[10px]">
@@ -871,11 +870,11 @@
         <!-- File Pickers -->
         <div class="flex items-center gap-2 pt-1 relative z-10">
           <label class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold transition-all">
-            <input type="file" accept="video/*" @change="handleStoryVideoUpload" class="hidden" />
+            <input type="file" accept="video/*" multiple @change="handleStoryVideoUpload" class="hidden" />
             <span>{{ t.videoFromDevice }}</span>
           </label>
           <label class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all">
-            <input type="file" accept="image/*" @change="handleStoryImageUpload" class="hidden" />
+            <input type="file" accept="image/*" multiple @change="handleStoryImageUpload" class="hidden" />
             <span>{{ t.imageFromDevice }}</span>
           </label>
         </div>
@@ -5315,6 +5314,10 @@ function toggleCommentBox(postId: string) {
   } else {
     activeCommentPostId.value = postId;
     commentDraft.value = '';
+    nextTick(() => {
+      const el = document.getElementById(`comment-box-${postId}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   }
 }
 
