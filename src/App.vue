@@ -2844,65 +2844,63 @@ async function submitShortVideo() {
   if (hasInappropriateShortVideo.value || shortVideoModerationError.value || isCheckingShortVideo.value) return;
   if (!selectedShortVideoFile.value && !shortVideoUrl.value) return;
 
-  if (selectedShortVideoFile.value) {
-    isCheckingShortVideo.value = true;
-    try {
-      hasInappropriateShortVideo.value = !(await moderateUserMedia(
-        selectedShortVideoFile.value,
-        shortVideoCaption.value.trim()
-      ));
-    } catch {
-      shortVideoModerationError.value = t.value.mediaModerationUnavailable;
-    } finally {
-      isCheckingShortVideo.value = false;
-    }
-    if (hasInappropriateShortVideo.value || shortVideoModerationError.value) return;
-  }
-
   isPublishingShortVideo.value = true;
   let finalVideoUrl = shortVideoUrl.value;
 
   if (selectedShortVideoFile.value) {
-    try {
-      isUploadingShortVideo.value = true;
-      shortVideoUploadProgress.value = 0;
+    const fileToUpload = selectedShortVideoFile.value;
+
+    // Run moderation and upload IN PARALLEL for speed
+    isCheckingShortVideo.value = true;
+    isUploadingShortVideo.value = true;
+    shortVideoUploadProgress.value = 0;
+
+    const moderationPromise = moderateUserMedia(fileToUpload, shortVideoCaption.value.trim())
+      .then((ok) => { hasInappropriateShortVideo.value = !ok; })
+      .catch(() => { shortVideoModerationError.value = t.value.mediaModerationUnavailable; })
+      .finally(() => { isCheckingShortVideo.value = false; });
+
+    const uploadPromise = new Promise<string>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', apiUrl('/api/upload/short-video'));
-      xhr.setRequestHeader('Content-Type', selectedShortVideoFile.value.type || 'video/mp4');
-      xhr.setRequestHeader('X-File-Name', encodeURIComponent(selectedShortVideoFile.value.name));
-
+      xhr.setRequestHeader('Content-Type', fileToUpload.type || 'video/mp4');
+      xhr.setRequestHeader('X-File-Name', encodeURIComponent(fileToUpload.name));
+      xhr.setRequestHeader('Content-Length', String(fileToUpload.size));
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {
           shortVideoUploadProgress.value = Math.min(95, Math.round((event.loaded / event.total) * 100));
         }
       };
-
-      finalVideoUrl = await new Promise((resolve, reject) => {
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            shortVideoUploadProgress.value = 100;
-            setTimeout(() => {
-              isUploadingShortVideo.value = false;
-              shortVideoUploadProgress.value = 0;
-            }, 400);
-            try {
-              const res = JSON.parse(xhr.responseText);
-              if (res.videoUrl) resolve(res.videoUrl);
-              else reject(new Error('Invalid response'));
-            } catch (e) { reject(e); }
-          } else {
-            isUploadingShortVideo.value = false;
-            shortVideoUploadProgress.value = 0;
-            reject(new Error(`Upload failed status ${xhr.status}`));
-          }
-        };
-        xhr.onerror = () => {
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          shortVideoUploadProgress.value = 100;
+          setTimeout(() => { isUploadingShortVideo.value = false; shortVideoUploadProgress.value = 0; }, 400);
+          try {
+            const res = JSON.parse(xhr.responseText);
+            if (res.videoUrl) resolve(res.videoUrl);
+            else reject(new Error('Invalid response'));
+          } catch (e) { reject(e); }
+        } else {
           isUploadingShortVideo.value = false;
           shortVideoUploadProgress.value = 0;
-          reject(new Error('Network error'));
-        };
-        xhr.send(selectedShortVideoFile.value);
-      });
+          reject(new Error(`Upload failed status ${xhr.status}`));
+        }
+      };
+      xhr.onerror = () => {
+        isUploadingShortVideo.value = false;
+        shortVideoUploadProgress.value = 0;
+        reject(new Error('Network error'));
+      };
+      xhr.send(fileToUpload);
+    });
+
+    try {
+      const [uploadedUrl] = await Promise.all([uploadPromise, moderationPromise]);
+      if (hasInappropriateShortVideo.value || shortVideoModerationError.value) {
+        isPublishingShortVideo.value = false;
+        return;
+      }
+      finalVideoUrl = uploadedUrl;
     } catch (err) {
       isUploadingShortVideo.value = false;
       isPublishingShortVideo.value = false;
