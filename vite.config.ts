@@ -32,6 +32,10 @@ export default defineConfig(({ mode }) => {
           target: backendTarget,
           changeOrigin: true,
           secure: backendTarget.startsWith('https'),
+          bypass(req) {
+            // Send upload requests directly to backend — bypass proxy to avoid ECONNRESET on large files
+            if (req.url && req.url.startsWith('/api/upload/')) return false;
+          },
         },
         '/ws': {
           target: wsTarget,

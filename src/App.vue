@@ -1888,9 +1888,17 @@ const DEFAULT_RENDER_API_URL = /(?:\.onrender\.com|\.github\.io)$/i.test(window.
 const RAW_API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_RENDER_API_URL).trim().replace(/\/+$/, '');
 const RAW_WS_BASE_URL = (import.meta.env.VITE_WS_URL || '').trim().replace(/\/+$/, '');
 
+// Always send upload requests directly to Render — bypass vite proxy to avoid ECONNRESET on large files
+const UPLOAD_BASE_URL = (import.meta.env.VITE_API_URL || 'https://server-magma-backind-3.onrender.com').trim().replace(/\/+$/, '');
+
 function apiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return RAW_API_BASE_URL ? `${RAW_API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+function uploadUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${UPLOAD_BASE_URL}${normalizedPath}`;
 }
 
 function mediaSrc(url?: string): string {
@@ -2862,7 +2870,7 @@ async function submitShortVideo() {
 
     const uploadPromise = new Promise<string>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', apiUrl('/api/upload/short-video'));
+      xhr.open('POST', uploadUrl('/api/upload/short-video'));
       xhr.setRequestHeader('Content-Type', fileToUpload.type || 'video/mp4');
       xhr.setRequestHeader('X-File-Name', encodeURIComponent(fileToUpload.name));
       xhr.setRequestHeader('Content-Length', String(fileToUpload.size));
@@ -3112,7 +3120,7 @@ function uploadVideoViaHttps(file: File): Promise<string> {
     uploadProgress.value = 0;
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', apiUrl('/api/upload/video'));
+    xhr.open('POST', uploadUrl('/api/upload/video'));
     xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
     xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
 
@@ -3164,7 +3172,7 @@ function uploadImageViaHttps(file: File): Promise<string> {
     uploadProgress.value = 0;
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', apiUrl('/api/upload/image'));
+    xhr.open('POST', uploadUrl('/api/upload/image'));
     xhr.setRequestHeader('Content-Type', file.type || 'image/jpeg');
     xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
 
@@ -4590,7 +4598,7 @@ function uploadEncryptedBlobViaHttps(encryptedBlob: Blob): Promise<string> {
     chatUploadProgress.value = 0;
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', apiUrl('/api/upload/encrypted'));
+    xhr.open('POST', uploadUrl('/api/upload/encrypted'));
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
 
     xhr.upload.onprogress = (event) => {
