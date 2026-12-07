@@ -507,7 +507,7 @@
                 </span>
 
                 <button
-                  v-if="post.clientId === clientId || post.author.name === userName"
+                  v-if="post.clientId === clientId"
                   @click="requestDeletePost(post)"
                   class="text-slate-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
                   :title="t.delete"

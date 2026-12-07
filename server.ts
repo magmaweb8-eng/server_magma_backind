@@ -1819,6 +1819,12 @@ webSocketServer.on('connection', (client) => {
         if (existingIndex === -1) publicPosts.unshift(post);
         else publicPosts[existingIndex] = post;
         broadcastPublicPost(post);
+      } else if (message.action === 'delete_post') {
+        const deleteMsg = message as typeof message & { postId?: string };
+        const postIndex = deleteMsg.postId ? publicPosts.findIndex((p) => p.id === deleteMsg.postId) : -1;
+        if (!registeredClientId || postIndex === -1 || publicPosts[postIndex].clientId !== registeredClientId) return;
+        publicPosts.splice(postIndex, 1);
+        broadcastPublicPostDeletion(deleteMsg.postId as string);
       } else if (message.action === 'create_short_video') {
         const shortVideoMessage = message as typeof message & Partial<PublicShortVideo>;
         if (!registeredClientId || shortVideoMessage.clientId !== registeredClientId) return;
