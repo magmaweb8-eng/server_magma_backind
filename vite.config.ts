@@ -11,9 +11,8 @@ export default defineConfig(({ mode }) => {
     ? { cert: readFileSync(tlsCertFile), key: readFileSync(tlsKeyFile) }
     : undefined;
 
-  // In dev, proxy to Render if no local server URL is set
+  // In dev, proxy API requests to Render
   const backendTarget = env.VITE_API_URL || 'https://server-magma-backind-3.onrender.com';
-  const wsTarget = env.VITE_WS_URL || 'wss://server-magma-backind-3.onrender.com';
 
   return {
     plugins: [vue(), tailwindcss()],
@@ -33,21 +32,16 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: backendTarget.startsWith('https'),
           bypass(req) {
-            // Send upload requests directly to backend — bypass proxy to avoid ECONNRESET on large files
+            // Upload requests go directly to Render — bypass proxy to avoid ECONNRESET on large files
             if (req.url && req.url.startsWith('/api/upload/')) return false;
           },
-        },
-        '/ws': {
-          target: wsTarget,
-          ws: true,
-          changeOrigin: true,
-          secure: wsTarget.startsWith('wss'),
         },
         '/uploads': {
           target: backendTarget,
           changeOrigin: true,
           secure: backendTarget.startsWith('https'),
         },
+        // /ws is NOT proxied — App.vue connects directly to Render WSS to avoid ECONNRESET
       },
     },
   };
