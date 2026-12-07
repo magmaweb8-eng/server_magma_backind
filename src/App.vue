@@ -231,8 +231,6 @@
                 </div>
               </div>
 
-              <!-- Author, Caption & Private Heart Like Button -->
-              <div class="p-3 space-y-2 bg-slate-900/90">
               <!-- Author + Caption overlay at bottom -->
               <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
                 <div class="flex items-center gap-2 truncate">
