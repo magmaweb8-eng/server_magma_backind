@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=/",
+    "build:github": "vite build --mode github",
     "start": "tsx server.ts",
     "preview": "vite preview"
   },
