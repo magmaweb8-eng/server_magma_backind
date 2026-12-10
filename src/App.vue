@@ -1031,7 +1031,8 @@
             :key="shortVideos[activeShortVideoIndex].id"
             ref="shortVideoPlayerRef"
             :src="mediaSrc(shortVideos[activeShortVideoIndex].videoUrl)"
-            :poster="shortVideos[activeShortVideoIndex].thumbnailUrl ? mediaSrc(shortVideos[activeShortVideoIndex].thumbnailUrl) : undefined"
+            :poster="shortVideos[activeShortVideoIndex].thumbnailUrl && !brokenShortVideoPosterIds.has(shortVideos[activeShortVideoIndex].id) ? mediaSrc(shortVideos[activeShortVideoIndex].thumbnailUrl) : undefined"
+            @postererror="onShortVideoPosterError(shortVideos[activeShortVideoIndex].id)"
             :muted="isShortVideoMuted"
             autoplay
             playsinline
@@ -2816,6 +2817,12 @@ function handleShortVideoPlay() {
 function handleShortVideoDecodeError() {
   shortVideoPlaybackError.value = true;
   isShortVideoPaused.value = true;
+}
+
+const brokenShortVideoPosterIds = ref<Set<string>>(new Set());
+function onShortVideoPosterError(videoId: string) {
+  if (!videoId) return;
+  brokenShortVideoPosterIds.value = new Set(brokenShortVideoPosterIds.value).add(videoId);
 }
 
 function requestDeleteShortVideo(shortVideoId: string) {

@@ -78,9 +78,9 @@ type ShortVideoView = PublicShortVideo & { isLikedByCurrentUser: boolean };
 const likesByVideo = new Map<string, Set<string>>();
 function shortVideoForUser(video: PublicShortVideo, clientId?: string | null): ShortVideoView {
   // تنظيف عند العرض: سجل قديم برابط غلاف مكسور لا يُرسَل كما هو للمتصفح
-  const thumbnailUrl = typeof video.thumbnailUrl === 'string' && video.thumbnailUrl.startsWith('/uploads/videos/')
+  const thumbnailUrl = typeof video.thumbnailUrl === 'string' && video.thumbnailUrl.trim()
     ? safeThumbnailUrl(video)
-    : video.thumbnailUrl;
+    : undefined;
   return { ...video, thumbnailUrl, isLikedByCurrentUser: !!clientId && (likesByVideo.get(video.id)?.has(clientId) ?? false) };
 }
 function toggleVideoLike(videoId: string, userId: string): boolean {
@@ -158,7 +158,8 @@ function safeThumbnailUrl(body: Partial<PublicShortVideo>): string | undefined {
   if (!raw) return undefined;
   const videoUrl = typeof body.videoUrl === 'string' ? body.videoUrl.trim() : '';
   if (raw.startsWith('data:')) return raw;
-  if (/^https?:\/\//i.test(raw)) return raw;
+  // رابط خارجي لم يتحقق منه أحد — يُحذف حتى لا يطلب المتصفح صورة قديمة مكسورة (404)
+  if (/^https?:\/\//i.test(raw)) return undefined;
   if (raw.startsWith('/uploads/videos/')) {
     // فيديو سحابي مباشر لا يملك ملف غلاف على قرص الخادم
     if (/^https?:\/\//i.test(videoUrl)) return undefined;
@@ -1953,14 +1954,14 @@ function broadcastPublicStory(data: { type: 'story_created'; story: PublicStory 
 }
 
 function broadcastShortVideoCreated(shortVideo: PublicShortVideo) {
-  const message = JSON.stringify({ type: 'short_video_created', shortVideo });
+  const message = JSON.stringify({ type: 'short_video_created', shortVideo: shortVideoForUser(shortVideo) });
   for (const client of connectedClients) {
     if (client.readyState === WebSocket.OPEN) client.send(message);
   }
 }
 
 function broadcastShortVideoUpdated(shortVideo: PublicShortVideo) {
-  const message = JSON.stringify({ type: 'short_video_updated', shortVideo });
+  const message = JSON.stringify({ type: 'short_video_updated', shortVideo: shortVideoForUser(shortVideo) });
   for (const client of connectedClients) {
     if (client.readyState === WebSocket.OPEN) client.send(message);
   }
