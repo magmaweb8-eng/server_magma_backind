@@ -9,12 +9,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=/",
-    "build:github": "vite build --mode github",
     "start": "tsx server.ts",
-    "preview": "vite preview",
-    "deploy": "npm run build:github && gh-pages -d dist -r https://github.com/magmaweb8-eng/magma.git"
+    "preview": "vite preview"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "@google/genai": "^2.4.0",
     "@noble/ciphers": "^2.4.0",
     "@noble/curves": "^2.4.0",
@@ -45,7 +45,6 @@
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.2",
     "express": "^5.3.0",
-    "gh-pages": "^6.3.0",
     "install": "^0.13.0",
     "npm": "^12.2.3",
     "tailwindcss": "^4.3.3",

@@ -3,8 +3,13 @@ import express from 'express';
 import cors from 'cors';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import ffmpegPathImported from 'ffmpeg-static';
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import path from 'node:path';
+const ffmpegPath: string | null = ffmpegPathImported || null;
 import { WebSocket, WebSocketServer } from 'ws';
 
 const app = express();
@@ -51,6 +56,10 @@ type PublicShortVideo = {
   clientId?: string;
   author: { name: string; handle: string; avatar: string };
   videoUrl: string;
+  thumbnailUrl?: string;
+  durationSec?: number;
+  width?: number;
+  height?: number;
   caption: string;
   createdAt: string;
   timestamp: number;
@@ -58,8 +67,65 @@ type PublicShortVideo = {
 };
 const publicPosts: PublicPost[] = [];
 const publicStories: PublicStory[] = [];
+
 const publicShortVideos: PublicShortVideo[] = [];
 
+// ===== مخطط الإعجاب الخاص: video_likes(user_id, video_id) — كل زوج فريد، ولا يُسرَّب أبدًا =====
+// الإعجاب يُخزَّن بربط user_id بـ video_id، ولا يصل أي عميل إلا بحقل isLikedByCurrentUser الخاص به.
+// لا عدّاد، لا قائمة معجبين، لا إشعارات — حتى صاحب الفيديو لا يراه.
+type ShortVideoView = PublicShortVideo & { isLikedByCurrentUser: boolean };
+const likesByVideo = new Map<string, Set<string>>();
+function shortVideoForUser(video: PublicShortVideo, clientId?: string | null): ShortVideoView {
+  return { ...video, isLikedByCurrentUser: !!clientId && (likesByVideo.get(video.id)?.has(clientId) ?? false) };
+}
+function toggleVideoLike(videoId: string, userId: string): boolean {
+  const set = likesByVideo.get(videoId) ?? new Set<string>();
+  if (set.has(userId)) set.delete(userId); else set.add(userId);
+  if (set.size === 0) likesByVideo.delete(videoId); else likesByVideo.set(videoId, set);
+  return set.has(userId); // القيمة الخاصة بالمستخدم الحالي فقط
+}
+
+function deleteStoredShortVideoMedia(video: PublicShortVideo) {
+  const localMediaPaths = new Set<string>();
+  const addLocalMediaPath = (mediaUrl?: string) => {
+    if (typeof mediaUrl !== 'string' || !mediaUrl.startsWith('/uploads/videos/')) return;
+    const fileName = path.basename(mediaUrl);
+    if (fileName) localMediaPaths.add(path.join(uploadsRoot, 'videos', fileName));
+  };
+  addLocalMediaPath(video.videoUrl);
+  addLocalMediaPath(video.thumbnailUrl);
+  if (typeof video.videoUrl === 'string' && video.videoUrl.startsWith('/uploads/videos/')) {
+    const baseName = path.basename(video.videoUrl).replace(/\.[^.]+$/, '');
+    localMediaPaths.add(path.join(uploadsRoot, 'videos', `${baseName}-h264.mp4`));
+    localMediaPaths.add(path.join(uploadsRoot, 'videos', `${baseName}-thumb.jpg`));
+    localMediaPaths.add(path.join(uploadsRoot, 'videos', `${baseName}-h264-thumb.jpg`));
+  }
+  for (const filePath of localMediaPaths) void unlink(filePath).catch(() => {});
+
+  const cfg = getCloudS3Config();
+  if (!cfg) return;
+  const cloudKeys = new Set<string>();
+  const addCloudKey = (mediaUrl?: string) => {
+    if (typeof mediaUrl !== 'string' || !mediaUrl.trim()) return;
+    let parsed: URL;
+    try { parsed = new URL(mediaUrl.trim()); } catch { return; }
+    const decode = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
+    const pathKey = decode(parsed.pathname.replace(/^\//, ''));
+    const candidates = [pathKey];
+    if (cfg.publicBase) {
+      try {
+        const publicBase = new URL(cfg.publicBase);
+        if (parsed.origin === publicBase.origin) candidates.push(decode(parsed.pathname.replace(new RegExp(`^${publicBase.pathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '')));
+      } catch { /* تجاهل عنوان عام غير صالح */ }
+    }
+    for (const candidate of candidates) {
+      if (candidate.startsWith('short-videos/')) cloudKeys.add(candidate);
+    }
+  };
+  addCloudKey(video.videoUrl);
+  addCloudKey(video.thumbnailUrl);
+  void Promise.allSettled([...cloudKeys].map((key) => cfg.client.send(new DeleteObjectCommand({ Bucket: cfg.bucket, Key: key }))));
+}
 function buildPublicShortVideo(body: Partial<PublicShortVideo>, clientId: string): PublicShortVideo | null {
   if (
     !body.author ||
@@ -67,9 +133,7 @@ function buildPublicShortVideo(body: Partial<PublicShortVideo>, clientId: string
     !body.author.name.trim() ||
     typeof body.videoUrl !== 'string' ||
     !body.videoUrl.trim()
-  ) return null;
-
-  return {
+  ) return null;  return {
     id: typeof body.id === 'string' && body.id ? body.id : `short-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     clientId,
     author: {
@@ -78,6 +142,10 @@ function buildPublicShortVideo(body: Partial<PublicShortVideo>, clientId: string
       avatar: typeof body.author.avatar === 'string' ? body.author.avatar : '',
     },
     videoUrl: body.videoUrl.trim(),
+    thumbnailUrl: typeof body.thumbnailUrl === 'string' && body.thumbnailUrl.trim() ? body.thumbnailUrl.trim() : undefined,
+    durationSec: typeof body.durationSec === 'number' && Number.isFinite(body.durationSec) ? body.durationSec : undefined,
+    width: typeof body.width === 'number' && Number.isFinite(body.width) ? body.width : undefined,
+    height: typeof body.height === 'number' && Number.isFinite(body.height) ? body.height : undefined,
     caption: typeof body.caption === 'string' ? body.caption.trim() : '',
     createdAt: new Date().toISOString(),
     timestamp: Date.now(),
@@ -1390,12 +1458,70 @@ app.use(cors({
     return callback(null, true);
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'X-File-Name', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'X-File-Name', 'Authorization', 'Content-Length'],
   exposedHeaders: ['X-Media-Transport', 'X-Zero-Knowledge-Ciphertext', 'X-Load-Balancer-Node'],
   maxAge: 86400,
 }));
 const uploadsRoot = path.resolve(process.cwd(), 'uploads');
-app.use('/uploads', express.static(uploadsRoot));
+app.use('/uploads', express.static(uploadsRoot, {
+  // مدى الملفات Range مطلوب لتشغيل الفيديو على Safari/iOS وبعض WebViews.
+  // express.static/serve-static يدعم Range تلقائيًا؛ نثبّت الأنواع والرؤوس هنا.
+  setHeaders: (res, filePath) => {
+    const ext = path.extname(filePath).toLowerCase();
+    const types: Record<string, string> = {
+      '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
+      '.m4v': 'video/x-m4v', '.ogg': 'video/ogg', '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+      '.gif': 'image/gif', '.avif': 'image/avif',
+    };
+    if (types[ext]) res.setHeader('Content-Type', types[ext]);
+    if (ext === '.mp4' || ext === '.webm' || ext === '.mov' || ext === '.m4v') {
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  },
+}));
+function transcodeVideoToMp4(inputPath: string): Promise<string> {
+  if (!ffmpegPath) return Promise.resolve(inputPath);
+  const outputPath = inputPath.replace(/\.[^.]+$/, '') + '-h264.mp4';
+  return new Promise((resolve) => {
+    const args = [
+      '-y', '-i', inputPath,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'medium', '-crf', '23',
+      '-c:a', 'aac', '-b:a', '128k',
+      '-movflags', '+faststart',
+      outputPath,
+    ];
+    const proc = spawn(ffmpegPath, args);
+    proc.on('error', () => resolve(inputPath));
+    proc.on('close', async (code) => {
+      if (code === 0) {
+        try { await unlink(inputPath); } catch { /* الأصل يُحذف بعد نجاح التحويل فقط */ }
+        resolve(outputPath);
+      } else {
+        try { await unlink(outputPath); } catch { /* تجاهل */ }
+        resolve(inputPath);
+      }
+    });
+  });
+}
+// صورة مصغّرة تلقائية: إطار من الثانية الأولى بعرض 720 كحد أقصى، تُحفظ على القرص وتُعاد كرابط
+function generateVideoThumbnail(videoPath: string): Promise<string | null> {
+  if (!ffmpegPath) return Promise.resolve(null);
+  const outputPath = videoPath.replace(/\.[^.]+$/, '') + '-thumb.jpg';
+  return new Promise((resolve) => {
+    const args = ['-y', '-ss', '1', '-i', videoPath, '-frames:v', '1', '-vf', 'scale=min(720\\,ih):-2', outputPath];
+    const proc = spawn(ffmpegPath, args);
+    proc.on('error', () => resolve(null));
+    proc.on('close', async (code) => {
+      if (code === 0) resolve(`/uploads/videos/${path.basename(outputPath)}`);
+      else {
+        try { await unlink(outputPath); } catch { /* تجاهل */ }
+        resolve(null);
+      }
+    });
+  });
+}
 async function saveUploadedMedia(req: express.Request, kind: 'image' | 'video') {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
     throw new Error('Media payload is required');
@@ -1409,13 +1535,40 @@ async function saveUploadedMedia(req: express.Request, kind: 'image' | 'video') 
     : new Set(['.mp4', '.webm', '.mov', '.m4v', '.ogg']);
   if (!allowedExtensions.has(extension)) extension = kind === 'image' ? '.bin' : '.mp4';
   const fileName = `${randomUUID()}${extension}`;
-  await writeFile(path.join(directory, fileName), req.body);
-  return `/uploads/${kind}s/${fileName}`;
+  const inputPath = path.join(directory, fileName);
+  await writeFile(inputPath, req.body);
+  if (kind === 'video') {
+    // معالجة عند الرفع: MP4 به H.264/AAC لتوافق كل المتصفحات وتشغيل iOS المضمّن
+    const transcodedPath = await transcodeVideoToMp4(inputPath);
+    const thumbnailUrl = await generateVideoThumbnail(transcodedPath);
+    const videoUrl = `/uploads/${kind}s/${path.basename(transcodedPath)}`;
+    return { videoUrl, thumbnailUrl };
+  }
+  const fileUrl = `/uploads/${kind}s/${fileName}`;
+  return { videoUrl: fileUrl, thumbnailUrl: null };
+}
+// مسار توقيع سحابي: POST /api/cloud/signed-upload
+// يوقّع الخادم رابط PUT قصير العمر (15 دقيقة) على S3/R2 ليرفع المتصفح مباشرة إلى السحابة.
+// عند غياب إعدادات CLOUD_S3_* يُعاد 503 صريح فيرجع الواجهة للمسار عبر الخادم.
+function getCloudS3Config() {
+  const bucket = process.env.CLOUD_S3_BUCKET?.trim();
+  const region = process.env.CLOUD_S3_REGION?.trim();
+  if (!bucket || !region) return null;
+  const endpoint = process.env.CLOUD_S3_ENDPOINT?.trim() || undefined;
+  const publicBase = process.env.CLOUD_PUBLIC_BASE_URL?.trim().replace(/\/$/, '');
+  const client = new S3Client({
+    region,
+    endpoint,
+    credentials: process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
+      ? { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY }
+      : undefined,
+  });
+  return { client, bucket, region, publicBase };
 }
 app.post(`/api/upload/video`, express.raw({ type: '*/*', limit: '500mb' }), async (req, res) => {
   try {
-    const videoUrl = await saveUploadedMedia(req, 'video');
-    return res.status(201).json({ videoUrl });
+    const { videoUrl, thumbnailUrl } = await saveUploadedMedia(req, 'video');
+    return res.status(201).json({ videoUrl, thumbnailUrl });
   } catch (error) {
     console.error('Video upload failed:', error instanceof Error ? error.message : 'unknown error');
     return res.status(400).json({ error: 'Video upload failed' });
@@ -1423,16 +1576,41 @@ app.post(`/api/upload/video`, express.raw({ type: '*/*', limit: '500mb' }), asyn
 });
 app.post(`/api/upload/short-video`, express.raw({ type: '*/*', limit: '500mb' }), async (req, res) => {
   try {
-    const videoUrl = await saveUploadedMedia(req, 'video');
-    return res.status(201).json({ videoUrl });
+    const { videoUrl, thumbnailUrl } = await saveUploadedMedia(req, 'video');
+    return res.status(201).json({ videoUrl, thumbnailUrl });
   } catch (error) {
     console.error('Short video upload failed:', error instanceof Error ? error.message : 'unknown error');
     return res.status(400).json({ error: 'Short video upload failed' });
   }
 });
+app.post('/api/cloud/signed-upload', express.json({ limit: '32kb' }), async (req, res) => {
+  try {
+    const cfg = getCloudS3Config();
+    if (!cfg) return res.status(503).json({ error: 'cloud-not-configured', detail: 'Set CLOUD_S3_BUCKET and CLOUD_S3_REGION in the server environment' });
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const contentType = typeof body.contentType === 'string' && body.contentType.trim() ? body.contentType.trim() : 'video/mp4';
+    const sizeBytes = typeof body.sizeBytes === 'number' ? body.sizeBytes : 0;
+    if (!contentType.toLowerCase().startsWith('video/')) return res.status(400).json({ error: 'contentType must be a video/* type' });
+    if (sizeBytes > 2 * 1024 * 1024 * 1024) return res.status(413).json({ error: 'file too large (max 2GB)' });
+    const rawName = typeof body.fileName === 'string' ? body.fileName : 'video.mp4';
+    let ext = path.extname(rawName).toLowerCase();
+    if (!['.mp4', '.webm', '.mov', '.m4v', '.ogg', '.mkv'].includes(ext)) ext = '.mp4';
+    const key = `short-videos/${randomUUID()}${ext}`;
+    const command = new PutObjectCommand({ Bucket: cfg.bucket, Key: key, ContentType: contentType });
+    const uploadUrl = await getSignedUrl(cfg.client, command, { expiresIn: 900 });
+    const publicUrl = cfg.publicBase ? `${cfg.publicBase}/${key}` : `https://${cfg.bucket}.s3.${cfg.region}.amazonaws.com/${key}`;
+    return res.status(200).json({ uploadUrl, publicUrl, headers: { 'Content-Type': contentType }, key, expiresInSec: 900 });
+  } catch (error) {
+    console.error('Cloud signed upload failed:', error instanceof Error ? error.message : 'unknown error');
+    return res.status(500).json({ error: 'signed upload failed' });
+  }
+});
 app.post(`/api/upload/image`, express.raw({ type: '*/*', limit: '50mb' }), async (req, res) => {
   try {
-    const imageUrl = await saveUploadedMedia(req, 'image');
+    const { imageUrl } = await (async (): Promise<{ imageUrl: string }> => {
+      const r = await saveUploadedMedia(req, 'image');
+      return { imageUrl: r.videoUrl };
+    })();
     return res.status(201).json({ imageUrl });
   } catch (error) {
     console.error('Image upload failed:', error instanceof Error ? error.message : 'unknown error');
@@ -1622,7 +1800,44 @@ app.delete('/api/stories/:storyId', (req, res) => {
   }
   return res.status(204).end();
 });
-app.get('/api/short-videos', (req, res) => res.status(200).json({ shortVideos: publicShortVideos }));
+app.get('/api/short-videos', (req, res) => {
+  const clientId = typeof req.query.clientId === 'string' ? req.query.clientId : undefined;
+  // Cursor-based pagination: ?cursor=<timestamp-of-last-seen>&limit=5..10 (default 10).
+  // Without params this returns the first page only — kept backward compatible by
+  // always including `shortVideos`, plus `nextCursor`/`hasMore` for infinite scroll.
+  const rawLimit = Number(req.query.limit);
+  const hasPaging = req.query.cursor !== undefined || req.query.limit !== undefined;
+  const limit = hasPaging ? Math.min(50, Math.max(1, Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : 10)) : undefined;
+  const cursor = typeof req.query.cursor === 'string' ? Number(req.query.cursor) : NaN;
+  const sorted = [...publicShortVideos].sort((a, b) => b.timestamp - a.timestamp);
+  const pool = Number.isFinite(cursor) && cursor > 0 ? sorted.filter((v) => v.timestamp < cursor) : sorted;
+  const page = limit ? pool.slice(0, limit) : pool;
+  const last = page[page.length - 1];
+  const hasMore = limit ? pool.length > page.length : false;
+  res.status(200).json({
+    shortVideos: page.map((v) => shortVideoForUser(v, clientId)),
+    nextCursor: last && hasMore ? last.timestamp : null,
+    hasMore,
+  });
+});
+app.delete('/api/short-videos/:id', async (req, res) => {
+  const clientId = typeof req.query.clientId === 'string' ? req.query.clientId : undefined;
+  const index = publicShortVideos.findIndex((item) => item.id === req.params.id);
+  // لا نجاح زائفًا: السجل الغائب يعني غالبًا معرّفًا محليًا لا يطابق معرّف الخادم.
+  if (index === -1) return res.status(404).json({ error: 'Short video not found' });
+  if (!clientId || publicShortVideos[index].clientId !== clientId) return res.status(403).json({ error: 'Only the video owner can delete this video' });
+  const [removedShortVideo] = publicShortVideos.splice(index, 1);
+  likesByVideo.delete(removedShortVideo.id);
+  deleteStoredShortVideoMedia(removedShortVideo);
+  broadcastShortVideoDeleted(removedShortVideo.id);
+  return res.status(200).json({ success: true, shortVideoId: removedShortVideo.id });
+});
+app.post('/api/short-videos/:id/like', (req, res) => {
+  const { clientId } = req.body as { clientId?: string };
+  const video = publicShortVideos.find((item) => item.id === req.params.id);
+  if (!video || typeof clientId !== 'string' || !clientId) return res.status(400).json({ error: 'Invalid like request' });
+  return res.status(200).json({ shortVideoId: video.id, isLikedByCurrentUser: toggleVideoLike(video.id, clientId) });
+});
 app.post('/api/short-videos', (req, res) => {
   const body = req.body as Partial<PublicShortVideo>;
   if (typeof body.clientId !== 'string' || !body.clientId) {
@@ -1635,7 +1850,7 @@ app.post('/api/short-videos', (req, res) => {
   if (existingIndex === -1) publicShortVideos.unshift(shortVideo);
   else publicShortVideos[existingIndex] = shortVideo;
   broadcastShortVideoCreated(shortVideo);
-  return res.status(201).json({ success: true, shortVideo });
+  return res.status(201).json({ success: true, shortVideo: shortVideoForUser(shortVideo, body.clientId) });
 });
 app.get('/api/chat/keys/:clientId', (req, res) => {
   const e2eeBundle = keyBundles.get(req.params.clientId);
@@ -1743,7 +1958,7 @@ webSocketServer.on('connection', (client) => {
     type: 'init',
     posts: publicPosts,
     stories: publicStories,
-    shortVideos: publicShortVideos,
+    shortVideos: publicShortVideos.map((v) => shortVideoForUser(v, registeredClientId)),
     onlineCount: Math.max(1, connectedClients.size),
   }));
   broadcastPresence();
@@ -1844,7 +2059,9 @@ webSocketServer.on('connection', (client) => {
           client.send(JSON.stringify({ type: 'short_video_delete_rejected', shortVideoId }));
           return;
         }
-        publicShortVideos.splice(index, 1);
+        const [removedShortVideo] = publicShortVideos.splice(index, 1);
+        likesByVideo.delete(removedShortVideo.id);
+        deleteStoredShortVideoMedia(removedShortVideo);
         broadcastShortVideoDeleted(shortVideoId as string);
       } else if (message.action === 'add_short_video_comment') {
         const commentMessage = message as typeof message & {
@@ -1879,11 +2096,14 @@ webSocketServer.on('connection', (client) => {
         };
         const shortVideo = publicShortVideos.find((item) => item.id === commentMessage.shortVideoId);
         const commentIndex = shortVideo?.comments.findIndex((comment) => comment.id === commentMessage.commentId) ?? -1;
+        // تعديل/حذف التعليق لصاحبه فقط؛ وحذف (لا تعديل) لصاحب الفيديو على أي تعليق في فيديوه
+        const isCommentAuthor = !!shortVideo && commentIndex !== -1 && shortVideo.comments[commentIndex].clientId === registeredClientId;
+        const isVideoOwnerDeleting = message.action === 'delete_short_video_comment' && !!shortVideo && shortVideo.clientId === registeredClientId;
         if (
           !registeredClientId ||
           !shortVideo ||
           commentIndex === -1 ||
-          shortVideo.comments[commentIndex].clientId !== registeredClientId
+          (!isCommentAuthor && !isVideoOwnerDeleting)
         ) return;
         if (message.action === 'delete_short_video_comment') {
           shortVideo.comments.splice(commentIndex, 1);
@@ -1892,6 +2112,12 @@ webSocketServer.on('connection', (client) => {
           shortVideo.comments[commentIndex].text = commentMessage.text.trim();
         }
         broadcastShortVideoUpdated(shortVideo);
+      } else if (message.action === 'toggle_short_video_like') {
+        const likeMessage = message as typeof message & { shortVideoId?: string };
+        const likeVideo = likeMessage.shortVideoId ? publicShortVideos.find((item) => item.id === likeMessage.shortVideoId) : undefined;
+        if (!registeredClientId || !likeVideo) return;
+        // الردّ يصل لصاحب الإعجاب وحده — بلا بثّ، بلا عدّاد، بلا إشعار لصاحب الفيديو
+        client.send(JSON.stringify({ type: 'short_video_like_updated', shortVideoId: likeVideo.id, isLikedByCurrentUser: toggleVideoLike(likeVideo.id, registeredClientId) }));
       } else if (message.action === 'create_story') {
         const storyMessage = message as typeof message & Partial<PublicStory>;
         if (
