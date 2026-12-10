@@ -217,6 +217,7 @@
               <div class="absolute inset-0 bg-black">
                 <video
                   :src="mediaSrc(sv.videoUrl)"
+                  :poster="sv.thumbnailUrl ? mediaSrc(sv.thumbnailUrl) : undefined"
                   muted
                   playsinline
                   preload="metadata"
@@ -1030,6 +1031,7 @@
             :key="shortVideos[activeShortVideoIndex].id"
             ref="shortVideoPlayerRef"
             :src="mediaSrc(shortVideos[activeShortVideoIndex].videoUrl)"
+            :poster="shortVideos[activeShortVideoIndex].thumbnailUrl ? mediaSrc(shortVideos[activeShortVideoIndex].thumbnailUrl) : undefined"
             :muted="isShortVideoMuted"
             autoplay
             playsinline
@@ -1982,6 +1984,7 @@ export interface ShortVideo {
     avatar: string;
   };
   videoUrl: string;
+  thumbnailUrl?: string;
   caption: string;
   createdAt: string;
   timestamp: number;
@@ -2854,6 +2857,7 @@ async function submitShortVideo() {
 
   isPublishingShortVideo.value = true;
   let finalVideoUrl = shortVideoUrl.value;
+  let finalThumbnailUrl: string | undefined;
 
   if (selectedShortVideoFile.value) {
     const fileToUpload = selectedShortVideoFile.value;
@@ -2885,7 +2889,7 @@ async function submitShortVideo() {
           setTimeout(() => { isUploadingShortVideo.value = false; shortVideoUploadProgress.value = 0; }, 400);
           try {
             const res = JSON.parse(xhr.responseText);
-            if (res.videoUrl) resolve(res.videoUrl);
+            if (res.videoUrl) resolve({ videoUrl: res.videoUrl, thumbnailUrl: res.thumbnailUrl });
             else reject(new Error('Invalid response'));
           } catch (e) { reject(e); }
         } else {
@@ -2903,12 +2907,13 @@ async function submitShortVideo() {
     });
 
     try {
-      const [uploadedUrl] = await Promise.all([uploadPromise, moderationPromise]);
+      const [{ videoUrl: uploadedUrl, thumbnailUrl: uploadedThumbnailUrl }] = await Promise.all([uploadPromise, moderationPromise]);
       if (hasInappropriateShortVideo.value || shortVideoModerationError.value) {
         isPublishingShortVideo.value = false;
         return;
       }
       finalVideoUrl = uploadedUrl;
+      finalThumbnailUrl = uploadedThumbnailUrl;
     } catch (err) {
       isUploadingShortVideo.value = false;
       isPublishingShortVideo.value = false;
@@ -2930,6 +2935,7 @@ async function submitShortVideo() {
       avatar: userAvatar.value || '',
     },
     videoUrl: finalVideoUrl,
+    ...(finalThumbnailUrl ? { thumbnailUrl: finalThumbnailUrl } : {}),
     caption: shortVideoCaption.value.trim(),
     fileName: shortVideoFileName.value,
   };

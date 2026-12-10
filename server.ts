@@ -3,7 +3,8 @@ import express from 'express';
 import cors from 'cors';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { mkdir, writeFile, unlink, access } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import ffmpegPathImported from 'ffmpeg-static';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
@@ -76,7 +77,11 @@ const publicShortVideos: PublicShortVideo[] = [];
 type ShortVideoView = PublicShortVideo & { isLikedByCurrentUser: boolean };
 const likesByVideo = new Map<string, Set<string>>();
 function shortVideoForUser(video: PublicShortVideo, clientId?: string | null): ShortVideoView {
-  return { ...video, isLikedByCurrentUser: !!clientId && (likesByVideo.get(video.id)?.has(clientId) ?? false) };
+  // تنظيف عند العرض: سجل قديم برابط غلاف مكسور لا يُرسَل كما هو للمتصفح
+  const thumbnailUrl = typeof video.thumbnailUrl === 'string' && video.thumbnailUrl.startsWith('/uploads/videos/')
+    ? safeThumbnailUrl(video)
+    : video.thumbnailUrl;
+  return { ...video, thumbnailUrl, isLikedByCurrentUser: !!clientId && (likesByVideo.get(video.id)?.has(clientId) ?? false) };
 }
 function toggleVideoLike(videoId: string, userId: string): boolean {
   const set = likesByVideo.get(videoId) ?? new Set<string>();
@@ -126,6 +131,41 @@ function deleteStoredShortVideoMedia(video: PublicShortVideo) {
   addCloudKey(video.thumbnailUrl);
   void Promise.allSettled([...cloudKeys].map((key) => cfg.client.send(new DeleteObjectCommand({ Bucket: cfg.bucket, Key: key }))));
 }
+// رابط غلاف محلي لا يقابل ملفًا على القرص = طلب 404 في المتصفح.
+// نجرّب الاسم البديل (-thumb / -h264-thumb) وباسم الفيديو نفسه، وإن لم يوجد أي ملف
+// نحذف الرابط فيعرض المشغّل أول إطار من الفيديو بدل غلاف مكسور.
+function existingLocalThumbnail(thumbnailUrl: string, videoUrl: string): string | undefined {
+  const dir = path.join(process.cwd(), 'uploads', 'videos');
+  const candidates = new Set<string>();
+  const addName = (name: string) => { if (name) candidates.add(name); };
+  const thumbBase = path.basename(thumbnailUrl).replace(/\.[^.]+$/, '');
+  addName(`${thumbBase}.jpg`);
+  addName(`${thumbBase.replace(/-h264-thumb$/, '-thumb')}.jpg`);
+  addName(`${thumbBase.replace(/-thumb$/, '')}-h264-thumb.jpg`);
+  const videoBase = path.basename(videoUrl).replace(/\.[^.]+$/, '');
+  addName(`${videoBase}-thumb.jpg`);
+  addName(`${videoBase}-h264-thumb.jpg`);
+  const plainBase = videoBase.replace(/-h264$/, '');
+  addName(`${plainBase}-thumb.jpg`);
+  addName(`${plainBase}-h264-thumb.jpg`);
+  for (const name of candidates) {
+    if (existsSync(path.join(dir, name))) return `/uploads/videos/${name}`;
+  }
+  return undefined;
+}
+function safeThumbnailUrl(body: Partial<PublicShortVideo>): string | undefined {
+  const raw = typeof body.thumbnailUrl === 'string' ? body.thumbnailUrl.trim() : '';
+  if (!raw) return undefined;
+  const videoUrl = typeof body.videoUrl === 'string' ? body.videoUrl.trim() : '';
+  if (raw.startsWith('data:')) return raw;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith('/uploads/videos/')) {
+    // فيديو سحابي مباشر لا يملك ملف غلاف على قرص الخادم
+    if (/^https?:\/\//i.test(videoUrl)) return undefined;
+    return existingLocalThumbnail(raw, videoUrl);
+  }
+  return undefined;
+}
 function buildPublicShortVideo(body: Partial<PublicShortVideo>, clientId: string): PublicShortVideo | null {
   if (
     !body.author ||
@@ -142,7 +182,7 @@ function buildPublicShortVideo(body: Partial<PublicShortVideo>, clientId: string
       avatar: typeof body.author.avatar === 'string' ? body.author.avatar : '',
     },
     videoUrl: body.videoUrl.trim(),
-    thumbnailUrl: typeof body.thumbnailUrl === 'string' && body.thumbnailUrl.trim() ? body.thumbnailUrl.trim() : undefined,
+    thumbnailUrl: safeThumbnailUrl(body),
     durationSec: typeof body.durationSec === 'number' && Number.isFinite(body.durationSec) ? body.durationSec : undefined,
     width: typeof body.width === 'number' && Number.isFinite(body.width) ? body.width : undefined,
     height: typeof body.height === 'number' && Number.isFinite(body.height) ? body.height : undefined,
@@ -1505,22 +1545,35 @@ function transcodeVideoToMp4(inputPath: string): Promise<string> {
     });
   });
 }
-// صورة مصغّرة تلقائية: إطار من الثانية الأولى بعرض 720 كحد أقصى، تُحفظ على القرص وتُعاد كرابط
+// صورة مصغّرة تلقائية: إطار من الفيديو بعرض 720 كحد أقصى، تُحفظ على القرص وتُعاد كرابط
+// لا يُعاد رابط إلا بعد التأكد أن الملف كُتب على القرص فعلًا حتى لا يُخزَّن رابط 404.
+// الفيديو القصير (أقل من ثانية) يُلتقط من بدايته بمحاولة إضافية عند `-ss 0` وبدون قصّ.
 function generateVideoThumbnail(videoPath: string): Promise<string | null> {
   if (!ffmpegPath) return Promise.resolve(null);
   const outputPath = videoPath.replace(/\.[^.]+$/, '') + '-thumb.jpg';
-  return new Promise((resolve) => {
-    const args = ['-y', '-ss', '1', '-i', videoPath, '-frames:v', '1', '-vf', 'scale=min(720\\,ih):-2', outputPath];
-    const proc = spawn(ffmpegPath, args);
-    proc.on('error', () => resolve(null));
+  const filter = 'scale=min(720\\,ih):-2';
+  // نجاح ffmpeg لا يكفي: عند `-ss 1` لفيديو أقصر من ثانية يخرج بنجاح دون كتابة ملف،
+  // لذا نتحقق من وجود الملف بعد كل محاولة قبل إعلان النجاح.
+  const tryExtract = (args: string[]) => new Promise<boolean>((resolveRun) => {
+    const proc = spawn(ffmpegPath as string, args);
+    proc.on('error', () => resolveRun(false));
     proc.on('close', async (code) => {
-      if (code === 0) resolve(`/uploads/videos/${path.basename(outputPath)}`);
-      else {
-        try { await unlink(outputPath); } catch { /* تجاهل */ }
-        resolve(null);
-      }
+      if (code !== 0) return resolveRun(false);
+      try { await access(outputPath); resolveRun(true); } catch { resolveRun(false); }
     });
   });
+  return (async () => {
+    const attempts: string[][] = [
+      ['-y', '-ss', '1', '-i', videoPath, '-frames:v', '1', '-vf', filter, outputPath],
+      ['-y', '-ss', '0', '-i', videoPath, '-frames:v', '1', '-vf', filter, outputPath],
+      ['-y', '-i', videoPath, '-frames:v', '1', '-vf', filter, outputPath],
+    ];
+    for (const args of attempts) {
+      if (await tryExtract(args)) return `/uploads/videos/${path.basename(outputPath)}`;
+    }
+    try { await unlink(outputPath); } catch { /* تجاهل */ }
+    return null;
+  })();
 }
 async function saveUploadedMedia(req: express.Request, kind: 'image' | 'video') {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
