@@ -1583,6 +1583,14 @@ app.post(`/api/upload/short-video`, express.raw({ type: '*/*', limit: '500mb' })
     return res.status(400).json({ error: 'Short video upload failed' });
   }
 });
+app.get('/api/cloud/status', (_req, res) => {
+  try {
+    const configured = Boolean(getCloudS3Config());
+    return res.status(200).json({ configured });
+  } catch {
+    return res.status(200).json({ configured: false });
+  }
+});
 app.post('/api/cloud/signed-upload', express.json({ limit: '32kb' }), async (req, res) => {
   try {
     const cfg = getCloudS3Config();

@@ -2934,28 +2934,35 @@ async function submitShortVideo() {
     fileName: shortVideoFileName.value,
   };
 
+  // النشر عبر WebSocket يصل المشتركين فورًا؛ والرجوع عبر HTTP يضمن وصول النشر
+  // عند عدم اتصال المقبس حتى يبقى الرفع عبر الخادم موثوقًا بلا سحابة.
+  let publishedViaSocket = false;
   if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify(payload));
-  } else {
     try {
-      const res = await fetch(apiUrl('/api/short-videos'), {
+      socket.send(JSON.stringify(payload));
+      publishedViaSocket = true;
+    } catch {
+      publishedViaSocket = false;
+    }
+  }
+  if (!publishedViaSocket) {
+    try {
+      const res = await fetch(uploadUrl('/api/short-videos'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok && data?.code === 'INAPPROPRIATE_CONTENT') {
-        hasInappropriateShortVideo.value = true;
-        isPublishingShortVideo.value = false;
-        return;
+      if (!res.ok) throw new Error(`publish failed: ${res.status}`);
+      const data = (await res.json()) as { success?: boolean; shortVideo?: any };
+      if (data?.success && data.shortVideo && !shortVideos.value.some((s) => s.id === data.shortVideo.id)) {
+        shortVideos.value.unshift(data.shortVideo);
       }
-      if (data.success && data.shortVideo) {
-        if (!shortVideos.value.some(s => s.id === data.shortVideo.id)) {
-          shortVideos.value.unshift(data.shortVideo);
-        }
-      }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      deleteAlertMessage.value = t.value.videoUploadFailed;
+      deleteAlert.value = true;
+      isPublishingShortVideo.value = false;
+      setTimeout(() => { deleteAlert.value = false; }, 3500);
+      return;
     }
   }
 
