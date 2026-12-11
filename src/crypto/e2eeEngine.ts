@@ -33,6 +33,8 @@ export interface SealedEnvelope {
   ciphertextB64: string;
   hmacSha512B64: string;
   sha3CommitB64: string;
+  // Bundle hash of the recipient at time of sealing - ensures consistent key derivation after key rotation
+  recipientBundleHashSha3: string;
 }
 
 export interface InnerChatPayload {
@@ -92,6 +94,8 @@ interface StoredIdentityKeys {
   x25519PubB64: string;
   mlKemSecretB64: string;
   mlKemPubB64: string;
+  myRatchetMlKemPrivB64?: string;
+  myRatchetMlKemPubB64?: string;
   ecdhP256PrivJwk: JsonWebKey;
   ecdhP256PubJwk: JsonWebKey;
   rsaOaepPrivJwk: JsonWebKey;
@@ -307,7 +311,7 @@ export class MagmaE2EEEngine {
   private ecdhPrivateKey: CryptoKey | null = null;
   private rsaPrivateKey: CryptoKey | null = null;
   private peerRatchets = new Map<string, PeerRatchetState>();
-  private myRatchetMlKem: ReturnType<typeof ml_kem768.keygen> | null = null;
+  private myRatchetMlKem: { publicKey: Uint8Array; secretKey: Uint8Array } | null = null;
 
   async initForClient(clientId: string): Promise<PublicKeyBundle> {
     if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
@@ -384,6 +388,14 @@ export class MagmaE2EEEngine {
       false,
       ['decrypt']
     );
+
+    // Restore myRatchetMlKem from stored identity if available
+    if (stored.myRatchetMlKemPrivB64 && stored.myRatchetMlKemPubB64) {
+      this.myRatchetMlKem = {
+        secretKey: fromBase64(stored.myRatchetMlKemPrivB64),
+        publicKey: fromBase64(stored.myRatchetMlKemPubB64),
+      };
+    }
 
     return this.getPublicKeyBundle();
   }
@@ -619,6 +631,18 @@ export class MagmaE2EEEngine {
     const nextRatchetKem = ml_kem768.keygen();
     this.myRatchetMlKem = nextRatchetKem;
 
+    // Persist the new ratchet ML-KEM keys to storage
+    if (this.identity) {
+      this.identity.myRatchetMlKemPrivB64 = toBase64(nextRatchetKem.secretKey);
+      this.identity.myRatchetMlKemPubB64 = toBase64(nextRatchetKem.publicKey);
+      const storageKey = `identity:${this.identity.clientId}`;
+      try {
+        await enclaveSealJson(storageKey, this.identity);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
     const fullInner: InnerChatPayload = {
       ...inner,
       ratchetCounter: ratchet.txCounter,
@@ -728,6 +752,8 @@ export class MagmaE2EEEngine {
       ciphertextB64: toBase64(layer3),
       hmacSha512B64: toBase64(hmacTag),
       sha3CommitB64: toBase64(sha3Commit),
+      // Bundle hash of the recipient at time of sealing - ensures consistent key derivation after key rotation
+      recipientBundleHashSha3: peerBundle.bundleHashSha3,
     };
   }
 
@@ -793,8 +819,11 @@ export class MagmaE2EEEngine {
     );
 
     // 7. HKDF-SHA512 Key Derivation
+    // Use the recipient's bundle hash from the envelope (set at seal time) for consistent key derivation
+    // This ensures decryption works even after the recipient has rotated their keys
+    const recipientBundleHash = envelope.recipientBundleHashSha3 || myBundle.bundleHashSha3;
     const ikm = concatBytes(ssX25519, ssEcdhP256, ssMlKem, ssBraidKem, sha256(rsaSecret));
-    const salt = sha3_512(textEncoder.encode(`MAGMA-PQXDH-SEALED|${myBundle.bundleHashSha3}`));
+    const salt = sha3_512(textEncoder.encode(`MAGMA-PQXDH-SEALED|${recipientBundleHash}`));
     const info = textEncoder.encode('MAGMA-TRIPLE-RATCHET-AES256-CHACHA20-XSALSA20-HMAC');
     const okm = hkdf(sha512, ikm, salt, info, 160);
 

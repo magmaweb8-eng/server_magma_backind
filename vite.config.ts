@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -11,11 +12,32 @@ export default defineConfig(({ mode }) => {
     ? { cert: readFileSync(tlsCertFile), key: readFileSync(tlsKeyFile) }
     : undefined;
 
-  // In dev, proxy API requests to Render
+  // Backend target: use VITE_API_URL if set, otherwise fall back to Render.
   const backendTarget = env.VITE_API_URL || 'https://server-magma-backind-3.onrender.com';
+  // WebSocket target: use VITE_WS_URL if set, otherwise derive from backendTarget.
+  const wsTarget = env.VITE_WS_URL ||
+    backendTarget.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://');
 
   return {
     plugins: [vue(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
+    },
+    optimizeDeps: {
+      include: [
+        '@noble/curves/ed25519.js',
+        '@noble/ciphers/aes.js',
+        '@noble/ciphers/chacha.js',
+        '@noble/ciphers/salsa.js',
+        '@noble/hashes/sha2.js',
+        '@noble/hashes/sha3.js',
+        '@noble/hashes/hmac.js',
+        '@noble/hashes/hkdf.js',
+        '@noble/post-quantum/ml-kem.js',
+      ],
+    },
     base: mode === 'github' ? './' : '/',
     build: {
       outDir: 'dist',
@@ -24,7 +46,6 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 5175,
-      strictPort: true,
       https,
       proxy: {
         '/api': {
@@ -41,7 +62,12 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: backendTarget.startsWith('https'),
         },
-        // /ws is NOT proxied — App.vue connects directly to Render WSS to avoid ECONNRESET
+        // WebSocket proxy: forward /ws to the backend (Render or local).
+        '/ws': {
+          target: wsTarget,
+          changeOrigin: true,
+          ws: true,
+        },
       },
     },
   };

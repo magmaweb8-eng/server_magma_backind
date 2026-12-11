@@ -5,6 +5,7 @@
 
 import { createApp } from 'vue';
 import App from './App.vue';
+import SoftGreenHeartButton from './components/SoftGreenHeartButton.vue';
 import './index.css';
 
 const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
@@ -22,5 +23,9 @@ if (shouldRedirectToHttps) {
     }
   });
 
-  createApp(App).mount('#root');
+  const app = createApp(App);
+  // Global registration so the private soft-green heart always resolves,
+  // even if a stale dev-server module cache misses the local import.
+  app.component('SoftGreenHeartButton', SoftGreenHeartButton);
+  app.mount('#root');
 }

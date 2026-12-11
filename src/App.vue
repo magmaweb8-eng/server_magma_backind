@@ -1,4 +1,275 @@
 <template>
+  <!-- ============================================================= -->
+  <!-- AUTH GATE — sign-up screen (shown to visitors without auth)    -->
+  <!-- Pure additive block. The feed below is left untouched.         -->
+  <!-- ============================================================= -->
+  <div
+    v-if="!isSignedIn"
+    dir="rtl"
+    class="min-h-screen min-h-[100svh] w-full bg-slate-950 text-slate-100 flex items-center justify-center px-4 py-8 font-sans antialiased"
+    style="background-image: radial-gradient(circle at 50% -10%, rgba(16,185,129,0.18), transparent 60%);"
+  >
+    <div class="w-full max-w-md">
+      <div class="flex flex-col items-center gap-3 mb-6">
+        <div class="w-16 h-16 rounded-full bg-slate-950 border border-emerald-400/40 flex items-center justify-center overflow-hidden shadow-lg shadow-emerald-500/20 ring-1 ring-slate-700">
+          <img :src="magmaLogoUrl" alt="MAGMA logo" class="max-w-none w-[380%] h-[380%] object-cover shrink-0" />
+        </div>
+        <h1 class="text-2xl font-black tracking-widest text-white">MAGMA</h1>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-950/80 border border-slate-800 rounded-2xl mb-6">
+          <button
+            type="button"
+            @click="isLoginMode = true; loginError = ''; signupError = ''"
+            :class="[
+              'py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer',
+              isLoginMode
+                ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25 cursor-default'
+                : 'text-slate-400 hover:text-white'
+            ]"
+            :aria-selected="isLoginMode"
+          >
+            {{ currentLang === 'ar' ? 'تسجيل الدخول' : 'Log in' }}
+          </button>
+          <button
+            type="button"
+            @click="isLoginMode = false; loginError = ''; signupError = ''"
+            :class="[
+              'py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer',
+              !isLoginMode
+                ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25 cursor-default'
+                : 'text-slate-400 hover:text-white'
+            ]"
+            :aria-selected="!isLoginMode"
+          >
+            {{ currentLang === 'ar' ? 'إنشاء حساب' : 'Sign up' }}
+          </button>
+        </div>
+
+        <h2 class="text-xl sm:text-2xl font-black text-white mb-1">
+          {{ isLoginMode
+            ? (currentLang === 'ar' ? 'مرحباً بعودتك' : 'Welcome back')
+            : (currentLang === 'ar' ? 'أهلاً بك في MAGMA' : 'Welcome to MAGMA') }}
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mb-5">
+          {{ isLoginMode
+            ? (currentLang === 'ar' ? 'سجل دخولك للوصول إلى حسابك.' : 'Sign in to access your account.')
+            : (currentLang === 'ar' ? 'أنشئ حسابك للوصول إلى واجهة الأخبار والمحادثات الفورية.' : 'Create your account to reach the news feed and instant chats.') }}
+        </p>
+
+        <form v-if="!isLoginMode" @submit.prevent="createAccount" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="su-first" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+                {{ currentLang === 'ar' ? 'الاسم الأول' : 'First name' }}
+              </label>
+              <input
+                id="su-first"
+                v-model="firstName"
+                type="text"
+                autocomplete="given-name"
+                required
+                :placeholder="currentLang === 'ar' ? 'اسم أول' : 'First name'"
+                class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+              />
+            </div>
+            <div>
+              <label for="su-last" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+                {{ currentLang === 'ar' ? 'اسم العائلة' : 'Last name' }}
+              </label>
+              <input
+                id="su-last"
+                v-model="lastName"
+                type="text"
+                autocomplete="family-name"
+                required
+                :placeholder="currentLang === 'ar' ? 'اسم أخير' : 'Last name'"
+                class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="su-email" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+              {{ currentLang === 'ar' ? 'البريد الإلكتروني' : 'Email' }}
+            </label>
+            <input
+              id="su-email"
+              v-model="signupEmail"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              required
+              placeholder="name@magma.social"
+              dir="ltr"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+            />
+          </div>
+
+          <div>
+            <label for="su-pass" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+              {{ currentLang === 'ar' ? 'كلمة المرور' : 'Password' }}
+            </label>
+            <div class="relative">
+              <input
+                id="su-pass"
+                v-model="signupPassword"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                required
+                minlength="8"
+                :placeholder="currentLang === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'"
+                dir="ltr"
+                class="w-full h-11 px-3 pl-11 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+              />
+              <button
+                type="button"
+                @click="showPassword = !showPassword"
+                class="absolute left-1 top-1 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                :aria-label="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              >
+                <svg v-if="!showPassword" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <svg v-else class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.77 9.77 0 01-4.293 5.114M6.228 6.228A9.77 9.77 0 002.458 12c1.274 4.057 5.064 7 9.542 7a9.47 9.47 0 004.196-.976" />
+                </svg>
+              </button>
+            </div>
+            <div v-if="signupPassword" class="flex items-center gap-1.5 mt-2" dir="ltr">
+              <span
+                v-for="n in 4"
+                :key="n"
+                class="h-1 flex-1 rounded-full transition-colors"
+                :class="n <= passwordStrength ? 'bg-emerald-500' : 'bg-slate-700'"
+              ></span>
+              <span class="text-[10px] font-bold text-slate-400 min-w-[56px] text-right">{{ passwordStrengthLabel }}</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="su-confirm" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+              {{ currentLang === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm password' }}
+            </label>
+            <input
+              id="su-confirm"
+              v-model="confirmPassword"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              :placeholder="currentLang === 'ar' ? 'أعد إدخال كلمة المرور' : 'Re-enter the password'"
+              dir="ltr"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border text-sm text-white placeholder:text-slate-500 outline-none transition focus:ring-2"
+              :class="confirmPassword && confirmPassword !== signupPassword
+                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/25'
+                : 'border-slate-700 focus:border-emerald-500 focus:ring-emerald-500/30'"
+            />
+          </div>
+
+          <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
+            <input
+              type="checkbox"
+              v-model="agree"
+              class="mt-0.5 w-4 h-4 shrink-0 rounded border-slate-600 bg-slate-950 accent-emerald-500 cursor-pointer"
+            />
+            <span class="text-[11px] leading-relaxed text-slate-400">
+              {{ currentLang === 'ar' ? 'أوافق على' : 'I agree to the' }}
+              <a href="/terms" target="_blank" rel="noopener" class="text-emerald-400 font-bold hover:underline">
+                {{ currentLang === 'ar' ? 'شروط الاستخدام وسياسة الخصوصية' : 'terms of use and privacy policy' }}
+              </a>
+            </span>
+          </label>
+
+          <p v-if="signupError" class="text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+            {{ signupError }}
+          </p>
+
+          <button
+            type="submit"
+            :disabled="!agree"
+            class="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ currentLang === 'ar' ? 'إنشاء حساب في MAGMA' : 'Create a MAGMA account' }}
+          </button>
+        </form>
+
+        <!-- Login Form -->
+        <form v-else @submit.prevent="login" class="space-y-3.5">
+          <div>
+            <label
+              :for="currentLang === 'ar' ? 'البريد الإلكتروني' : 'Email'"
+              class="block text-[11px] font-bold text-slate-300 mb-1.5"
+            >
+              {{ currentLang === 'ar' ? 'البريد الإلكتروني' : 'Email' }}
+            </label>
+            <input
+              :id="currentLang === 'ar' ? 'البريد الإلكتروني' : 'Email'"
+              v-model="loginEmail"
+              type="email"
+              autocomplete="email"
+              required
+              class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder:text-slate-500 text-sm px-3.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-shadow"
+              :placeholder="currentLang === 'ar' ? 'you@example.com' : 'you@example.com'"
+            />
+          </div>
+
+          <div>
+            <label
+              :for="currentLang === 'ar' ? 'كلمة المرور' : 'Password'"
+              class="block text-[11px] font-bold text-slate-300 mb-1.5"
+            >
+              {{ currentLang === 'ar' ? 'كلمة المرور' : 'Password' }}
+            </label>
+            <div class="relative">
+              <input
+                :id="currentLang === 'ar' ? 'كلمة المرور' : 'Password'"
+                v-model="loginPassword"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                required
+                class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder:text-slate-500 text-sm px-3.5 pr-11 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-shadow"
+                :placeholder="currentLang === 'ar' ? '••••••••' : '••••••••'"
+              />
+              <button
+                type="button"
+                @click="showPassword = !showPassword"
+                class="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-white transition-colors"
+                :aria-label="showPassword ? (currentLang === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (currentLang === 'ar' ? 'إظهار كلمة المرور' : 'Show password')"
+              >
+                <svg v-if="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p v-if="loginError" class="text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+            {{ loginError }}
+          </p>
+
+          <button
+            type="submit"
+            class="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/30 transition-all cursor-pointer"
+          >
+            {{ currentLang === 'ar' ? 'تسجيل الدخول' : 'Log in' }}
+          </button>
+        </form>
+      </div>
+
+      <p class="text-center text-[10px] text-slate-500 mt-4">
+        {{ currentLang === 'ar' ? 'بياناتك محفوظة على جهازك فقط.' : 'Your data is kept on your device only.' }}
+      </p>
+    </div>
+  </div>
+  <div v-else>
+
   <div class="min-h-screen min-h-[100svh] min-h-[100dvh] w-full bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950 antialiased">
     
     <!-- Universal Top Navigation Bar (Cross-Platform Header) -->
@@ -58,6 +329,26 @@
             </span>
           </div>
 
+          <!-- My Notes Button in Header -->
+          <button
+            @click="showNotesPanel = true"
+            type="button"
+            class="relative flex shrink-0 items-center gap-1.5 px-2 sm:px-3 h-9 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-amber-500/60 transition-colors cursor-pointer active:scale-95 text-xs font-extrabold text-amber-400"
+            title="ملاحظاتي الخاصة"
+            aria-label="ملاحظاتي الخاصة"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span class="max-[360px]:hidden">ملاحظاتي</span>
+            <span
+              v-if="myNotes.length > 0"
+              class="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black flex items-center justify-center shadow-lg"
+            >
+              {{ myNotes.length }}
+            </span>
+          </button>
+
           <!-- Chat Button in News Feed Header -->
           <button
             @click="openMessenger()"
@@ -78,20 +369,50 @@
             </span>
           </button>
 
-          <!-- User Profile Icon in Header -->
+          <!-- Logout Button in Header -->
           <button
-            @click="showProfileModal = true"
-            class="flex shrink-0 items-center justify-center w-8 h-8 sm:w-9 sm:h-9 max-[360px]:w-7 max-[360px]:h-7 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 transition-colors"
-            :title="t.profile"
+            @click="signOut"
+            type="button"
+            class="flex shrink-0 items-center justify-center w-8 h-8 sm:w-9 sm:h-9 max-[360px]:w-7 max-[360px]:h-7 rounded-full bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 transition-colors cursor-pointer active:scale-95"
+            :title="t.logout"
+            :aria-label="t.logout"
           >
-            <img
-              v-if="userAvatar"
-              :src="userAvatar"
-              class="w-full h-full rounded-full object-cover ring-1 ring-emerald-400"
-              :alt="t.profile"
-            />
-            <span v-else class="text-sm text-slate-300">👤</span>
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
           </button>
+
+          <!-- User Profile Icon in Header (with Pinned Note Self-Bubble) -->
+          <div class="relative" @click="showProfileModal = true">
+            <button
+              class="flex shrink-0 items-center justify-center w-8 h-8 sm:w-9 sm:h-9 max-[360px]:w-7 max-[360px]:h-7 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 transition-colors"
+              :title="t.profile"
+              aria-label="الملف الشخصي"
+            >
+              <img
+                v-if="userAvatar"
+                :src="userAvatar"
+                class="w-full h-full rounded-full object-cover ring-1 ring-emerald-400"
+                :alt="t.profile"
+              />
+              <span v-else class="text-sm text-slate-300">👤</span>
+            </button>
+
+            <!-- Self-Bubble: Floating indicator for active pinned note -->
+            <transition name="scale-fade" appear>
+              <div
+                v-if="activePinnedNote"
+                @click.stop="startEditPinnedNote"
+                class="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 z-20 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-tr from-amber-500 to-amber-400 border-2 border-slate-900 flex items-center justify-center cursor-pointer animate-bounce hover:scale-110 transition-transform shadow-lg shadow-amber-500/40"
+                title="ملاحظتك المثبتة - اضغط للتعديل"
+                aria-label="ملاحظتك الشخصية المثبتة"
+              >
+                <span class="text-[10px] sm:text-[11px] text-slate-950 font-black">📌</span>
+                <!-- Pulse ring -->
+                <div class="absolute inset-0 rounded-full border-2 border-amber-400/60 animate-ping"></div>
+              </div>
+            </transition>
+          </div>
         </div>
       </div>
     </header>
@@ -106,6 +427,135 @@
       
       <!-- Main Feed Container -->
       <div class="w-full max-w-3xl space-y-6">
+
+        <!-- ============================================== -->
+        <!-- PINNED PERSONAL NOTE BANNER (ملاحظتي المثبتة) -->
+        <!-- ============================================== -->
+        <transition name="slide-fade" appear>
+          <div
+            v-if="showPinnedNoteBanner && activePinnedNote"
+            class="w-full relative animate-in slide-in-from-top-2 fade-in duration-300"
+          >
+            <div
+              class="relative bg-gradient-to-r from-amber-500/20 via-amber-600/10 to-slate-800/90 border border-amber-500/30 rounded-2xl p-4 sm:p-5 shadow-lg ring-1 ring-amber-500/10"
+            >
+              <!-- Close/Dismiss Button -->
+              <button
+                @click="dismissPinnedBanner"
+                class="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 p-1 rounded-lg bg-slate-800/50 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+                aria-label="إخفاء الملاحظة مؤقتاً"
+                title="إخفاء لمدة ساعة"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+
+              <!-- Pin Options Dropdown -->
+              <div class="relative" @click.outside="showPinOptions = false">
+                <button
+                  @click="showPinOptions = !showPinOptions"
+                  class="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 p-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                  aria-label="خيارات التثبيت"
+                  title="خيارات التثبيت"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
+                </button>
+
+                <transition name="slide-fade">
+                  <div
+                    v-show="showPinOptions"
+                    class="absolute right-0 top-full mt-2 z-20 min-w-[180px] bg-slate-900 border border-slate-700 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
+                  >
+                    <button
+                      @click="unpinNote(activePinnedNote!)"
+                      class="w-full px-4 py-2.5 text-right text-sm text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                    >
+                      <span>📌</span> إلغاء التثبيت
+                    </button>
+                    <hr class="border-slate-700 my-1" />
+                    <button
+                      @click="pinNote(activePinnedNote!, 'permanent')"
+                      class="w-full px-4 py-2.5 text-right text-sm text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                    >
+                      <span>📌</span> تثبيت دائم
+                    </button>
+                    <button
+                      @click="pinNote(activePinnedNote!, 'day')"
+                      class="w-full px-4 py-2.5 text-right text-sm text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                    >
+                      <span>📅</span> انتهاء بنهاية اليوم
+                    </button>
+                    <button
+                      @click="pinNote(activePinnedNote!, 'week')"
+                      class="w-full px-4 py-2.5 text-right text-sm text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                    >
+                      <span>🗓️</span> انتهاء بنهاية الأسبوع
+                    </button>
+                    <hr class="border-slate-700 my-1" />
+                    <button
+                      @click="deletePinnedNote"
+                      class="w-full px-4 py-2.5 text-right text-sm text-red-400 hover:bg-red-500/10 flex items-center gap-2"
+                    >
+                      <span>🗑️</span> حذف الملاحظة
+                    </button>
+                  </div>
+                </transition>
+              </div>
+
+              <!-- Note Content / Edit Mode -->
+              <div class="pr-10 pl-2">
+                <!-- View Mode -->
+                <div v-if="!isEditingPinnedNote" class="space-y-3">
+                  <div class="flex items-start gap-3">
+                    <div class="flex-shrink-0 w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg shrink-0 mt-0.5">
+                      📌
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm sm:text-base text-amber-50 whitespace-pre-wrap leading-relaxed select-text break-words">{{ activePinnedNote.text }}</p>
+                      <div class="flex items-center gap-3 mt-2 text-[11px] text-slate-400">
+                        <span class="flex items-center gap-1">
+                          <span>✏️</span> اضغط للتعديل
+                        </span>
+                        <span v-if="activePinnedNote.autoExpireAt" class="flex items-center gap-1 text-amber-400/90">
+                          <span>⏱️</span> تنتهي خلال {{ formatTimeRemaining(activePinnedNote.autoExpireAt) }}
+                        </span>
+                        <span v-else class="flex items-center gap-1 text-emerald-400/90">
+                          <span>♾️</span> مثبتة دائماً
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Edit Mode -->
+                <div v-else class="space-y-2">
+                  <input
+                    ref="pinnedNoteEditInput"
+                    v-model="pinnedNoteDraft"
+                    @keyup.enter="savePinnedNoteEdit"
+                    @keyup.escape="cancelPinnedNoteEdit"
+                    type="text"
+                    class="pinned-note-edit-input w-full rounded-xl bg-slate-950 border border-amber-500 px-3 py-2.5 text-sm text-amber-50 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition-colors"
+                    placeholder="اكتب ملاحظتك المثبتة..."
+                    aria-label="تعديل الملاحظة المثبتة"
+                  />
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      @click="cancelPinnedNoteEdit"
+                      class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+                    >إلغاء</button>
+                    <button
+                      @click="savePinnedNoteEdit"
+                      class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center gap-1"
+                    >
+                      <span>حفظ</span>
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </transition>
 
         <!-- ============================================== -->
         <!-- STORIES BAR (قسم القصص - شريط فيسبوك) -->
@@ -156,7 +606,7 @@
                   :src="mediaSrc(story.mediaUrl)"
                   muted
                   playsinline
-                  webkit-playsinline="true"
+                  webkit-playsinline
                   preload="metadata"
                   class="w-full h-full object-cover opacity-70 group-hover:scale-110 transition-transform duration-300"
                 ></video>
@@ -205,13 +655,14 @@
             </button>
           </div>
 
-          <!-- Vertical Grid Container for Short Videos (like Facebook Reels) -->
-          <div v-if="shortVideos.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <!-- Vertical Scrollable Container for Short Videos (TikTok-style) -->
+          <div v-if="shortVideos.length > 0" class="overflow-y-auto h-[60vh] w-full space-y-2 snap-y snap-mandatory -pb-2">
             <div
               v-for="(sv, idx) in shortVideos"
               :key="sv.id"
-              @click="openShortVideoViewer(idx)"
-              class="relative bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-lg group cursor-pointer hover:border-emerald-400 transition-all hover:scale-[1.02] aspect-[9/16]"
+              @click="openReelsFeed(idx)"
+              :data-short-video-index="idx"
+              class="relative bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-lg group cursor-pointer hover:border-emerald-400 transition-all hover:scale-[1.02] aspect-[9/16] snap-start"
             >
               <!-- Video Preview Thumbnail -->
               <div class="absolute inset-0 bg-black">
@@ -220,6 +671,7 @@
                   :poster="sv.thumbnailUrl ? mediaSrc(sv.thumbnailUrl) : undefined"
                   muted
                   playsinline
+                  webkit-playsinline
                   preload="metadata"
                   class="w-full h-full object-cover pointer-events-none"
                 ></video>
@@ -244,22 +696,14 @@
                 <p v-if="sv.caption" class="text-[11px] text-slate-200 mt-1 line-clamp-2">{{ sv.caption }}</p>
               </div>
 
-              <!-- Private Heart Like Button -->
-              <button
-                @click.stop="togglePrivateShortVideoLike(sv.id)"
-                class="absolute top-2 right-2 p-1.5 rounded-full transition-all cursor-pointer hover:scale-110 active:scale-95 bg-black/40"
-                :title="t.privateLikeTitle"
-              >
-                <svg
-                  class="w-5 h-5 transition-colors"
-                  :class="isShortVideoLiked(sv.id) ? 'text-white fill-white' : 'text-emerald-400 fill-none'"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                </svg>
-              </button>
+              <!-- Private soft-green heart (only the user who tapped sees it) -->
+              <div class="absolute top-2 right-2" @click.stop>
+                <SoftGreenHeartButton
+                  :model-value="isShortVideoLiked(sv.id)"
+                  @update:model-value="togglePrivateShortVideoLike(sv.id)"
+                  :title="t.privateLikeTitle"
+                />
+              </div>
             </div>
           </div>
           <div v-else class="text-xs text-slate-500 py-3 text-center">
@@ -317,7 +761,7 @@
 
             <!-- Video Player Preview -->
             <div v-if="selectedMediaType === 'video'" class="rounded-xl overflow-hidden bg-black max-h-64 flex flex-col items-center justify-center">
-              <video :src="mediaUrl" controls playsinline class="max-h-64 w-full object-contain rounded-xl"></video>
+              <video :src="mediaUrl" controls playsinline webkit-playsinline class="max-h-64 w-full object-contain rounded-xl"></video>
             </div>
 
             <!-- Image Preview -->
@@ -453,8 +897,8 @@
 
         <!-- Empty State (Zero Fake Content) -->
         <div v-if="filteredPosts.length === 0" class="py-14 px-4 text-center bg-slate-900/40 rounded-3xl border border-slate-800/80 space-y-4 mt-4">
-          <div class="w-14 h-14 rounded-3xl bg-slate-800/80 text-emerald-400 mx-auto flex items-center justify-center text-2xl shadow-inner font-mono font-black">
-            Γ
+          <div class="flex items-center justify-center">
+            <img :src="magmaLogoUrl" alt="Magma" class="w-20 h-20 rounded-full object-cover shadow-lg ring-2 ring-emerald-500/30" />
           </div>
           <div class="space-y-1">
             <h3 class="text-base font-bold text-white">{{ t.emptyFeedTitle }}</h3>
@@ -529,6 +973,7 @@
                 controls
                 preload="metadata"
                 playsinline
+                webkit-playsinline
                 :muted="false"
                 @loadedmetadata="restoreVideoAudio"
                 @play="onFeedVideoPlay"
@@ -725,17 +1170,183 @@
             <input
               v-model="userHandle"
               type="text"
-              class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-white text-xs focus:outline-none"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none"
             />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">{{ t.locationLabel }}</label>
+            <input
+              v-model="userLocation"
+              type="text"
+              :placeholder="t.locationPlaceholder"
+              autocomplete="address-level2"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none"
+            />
+            <div class="flex gap-2 mt-2">
+              <button
+                type="button"
+                @click="detectMyLocation"
+                :disabled="detectingLocation"
+                class="flex-1 min-h-11 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold disabled:opacity-50"
+              >
+                {{ detectingLocation ? t.locationDetecting : t.useMyLocation }}
+              </button>
+              <button
+                v-if="userLocation"
+                type="button"
+                @click="userLocation = ''"
+                class="min-h-11 px-3 rounded-xl bg-slate-800 text-slate-300 font-bold"
+              >
+                {{ t.clearLocation }}
+              </button>
+            </div>
+            <p v-if="locationHint" class="mt-2 text-[11px] text-amber-400">{{ locationHint }}</p>
           </div>
         </div>
 
         <button
           @click="saveProfileAndClose"
-          class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors"
+          class="w-full min-h-11 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors"
         >
           {{ t.saveAndClose }}
         </button>
+      </div>
+    </div>
+
+    <!-- Private Notes Modal (My Notes - Zero Knowledge Local Storage - Messenger Bubble View) -->
+    <div
+      v-if="showNotesPanel"
+      class="fixed inset-0 z-[1150] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+    >
+      <div class="relative z-10 bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 w-full max-w-lg h-[550px] max-h-[calc(100vh-2rem)] max-h-[calc(100dvh-2rem)] flex flex-col shadow-2xl overflow-hidden">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg shadow-inner">
+              💬
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-black text-white text-base leading-tight">ملاحظاتي الشخصية</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-black border border-emerald-500/30 flex items-center gap-1">
+                  🔒 خاصة بك فقط
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400">تظهر فوراً كفقاعات محادثة محلياً على جهازك</p>
+            </div>
+          </div>
+          <button
+            @click="showNotesPanel = false; cancelPrivateNoteEdit()"
+            class="text-slate-400 hover:text-white hover:bg-slate-800 p-1.5 rounded-xl transition-colors text-lg"
+            title="إغلاق"
+          >✕</button>
+        </div>
+
+        <!-- Privacy Alert Banner -->
+        <div class="mt-3 p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/90 leading-relaxed flex items-start gap-2 shrink-0">
+          <span class="text-sm shrink-0">🛡️</span>
+          <span><strong>حماية مطلقة:</strong> هذه الملاحظات لا تخرج من جهازك إطلاقاً، ولا يراها الأصدقاء أو المتابعين أو المسؤولون.</span>
+        </div>
+
+        <!-- Notes Messenger Bubble Stream -->
+        <div class="flex-1 overflow-y-auto my-3 space-y-3 pr-1 pl-1 custom-scrollbar">
+          <div v-if="myNotes.length === 0" class="flex flex-col items-center justify-center h-full text-center py-12 text-slate-500 space-y-2">
+            <div class="w-14 h-14 rounded-full bg-slate-800/80 flex items-center justify-center text-2xl">📝</div>
+            <p class="text-xs font-semibold text-slate-400">لا توجد ملاحظات سرية حتى الآن</p>
+            <p class="text-[11px] text-slate-500 max-w-xs">أكتب أي ملاحظة بالأسفل وتدرب على حفظها كفقاعة محادثة شخصية فورية!</p>
+          </div>
+
+          <!-- Chat Bubbles Stream (Newest first) -->
+          <div
+            v-for="note in myNotes"
+            :key="note.id"
+            class="flex flex-col items-end gap-1 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          >
+            <!-- Bubble Box -->
+            <div class="max-w-[85%] rounded-2xl rounded-br-xs bg-gradient-to-l from-amber-500/20 via-amber-600/15 to-slate-800/90 border border-amber-500/30 p-3.5 shadow-lg relative group transition-all hover:border-amber-500/50">
+              <p class="text-xs sm:text-sm text-amber-50 whitespace-pre-wrap leading-relaxed select-text">{{ note.text }}</p>
+              
+              <!-- Timestamp & Actions -->
+              <div class="flex items-center justify-between gap-4 text-[10px] text-slate-400 mt-2 border-t border-amber-500/10 pt-1.5">
+                <span class="flex items-center gap-1">
+                  <span>🕒</span> {{ new Date(note.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) }}
+                  <span v-if="note.updatedAt" class="text-[9px] text-amber-400/80">(مُعدّلة)</span>
+                </span>
+                
+                <div class="flex items-center gap-2.5 opacity-90 sm:opacity-75 group-hover:opacity-100 transition-opacity">
+                  <button
+                    @click="startEditPrivateNote(note)"
+                    class="text-amber-400 hover:text-amber-300 font-bold hover:underline cursor-pointer"
+                  >تعديل</button>
+                  <span class="text-slate-600">•</span>
+                  <button
+                    @click="deletePrivateNote(note.id)"
+                    class="text-red-400 hover:text-red-300 font-bold hover:underline cursor-pointer"
+                  >حذف</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Messenger Input Bar -->
+        <div class="shrink-0 pt-2 border-t border-slate-800 space-y-2">
+          <!-- Quick Emojis -->
+          <div class="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
+            <span class="text-[10px] font-bold text-slate-500 shrink-0">إيموجي سريع:</span>
+            <button
+              v-for="e in ['😀','❤️','👍','📌','💡','🔥','✅','⭐','🎉','😎','🔒','📝']"
+              :key="e"
+              @click="noteDraft += e"
+              type="button"
+              class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs transition-transform active:scale-90 shrink-0"
+            >{{ e }}</button>
+          </div>
+
+          <!-- Input Row -->
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input
+                v-model="noteDraft"
+                @keyup.enter="editingNoteId ? savePrivateNoteEdit() : addPrivateNote()"
+                type="text"
+                class="w-full rounded-2xl bg-slate-950 border border-slate-800 focus:border-amber-500 px-4 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-colors"
+                :placeholder="editingNoteId ? 'تعديل الملاحظة...' : 'اكتب ملاحظتك الشخصية ثم اضغط حفظ لتظهر كفقاعة...'"
+              />
+            </div>
+
+            <button
+              v-if="editingNoteId"
+              @click="cancelPrivateNoteEdit()"
+              type="button"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs shrink-0"
+            >إلغاء</button>
+
+            <button
+              v-if="editingNoteId"
+              @click="savePrivateNoteEdit()"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-md transition-all active:scale-95 shrink-0 flex items-center gap-1"
+            >
+              <span>حفظ</span>
+            </button>
+
+            <button
+              v-else
+              @click="addPrivateNote()"
+              type="button"
+              :disabled="!noteDraft.trim()"
+              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-extrabold text-xs shadow-md transition-all active:scale-95 shrink-0 flex items-center gap-1 cursor-pointer"
+            >
+              <span>إرسال</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
 
@@ -783,9 +1394,9 @@
       v-if="showCreateStoryModal"
       class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
-      <div role="dialog" aria-modal="true" :aria-label="t.newStoryTitle" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 relative" style="transform: none;">
-        <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1"></div>
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3 sticky top-0 bg-slate-900 z-10">
+      <div role="dialog" aria-modal="true" :aria-label="t.newStoryTitle" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-hidden flex flex-col relative" style="transform: none;">
+        <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1 shrink-0"></div>
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 bg-slate-900 shrink-0">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.45)]"></span>
             <h3 class="font-black text-white text-[17px] sm:text-base tracking-tight">{{ t.newStoryTitle }}</h3>
@@ -793,6 +1404,7 @@
           <button @click="showCreateStoryModal = false; clearStoryMedia();" :aria-label="t.cancel" class="w-8 h-8 rounded-full border border-slate-700/80 bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white font-bold flex items-center justify-center transition-colors">✕</button>
         </div>
 
+        <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain space-y-3 sm:space-y-4 pt-3 sm:pt-4">
         <!-- Caption Field -->
         <div>
           <input
@@ -823,6 +1435,7 @@
               :src="storyMediaUrl"
               controls
               playsinline
+              webkit-playsinline
               preload="auto"
               class="max-h-56 w-full object-contain rounded-xl"
             ></video>
@@ -846,6 +1459,24 @@
           </transition>
           <p v-if="storyModerationError" role="alert" class="text-xs font-semibold text-red-300">{{ storyModerationError }}</p>
           <p v-if="isCheckingStoryContent" class="text-xs text-emerald-300 font-semibold">{{ t.checkingMediaModeration }}</p>
+
+          <!-- Publish / Cancel inside the preview: only once media is ready; the file-pickers zone below hides then -->
+          <div v-if="storyMediaUrl" class="pt-2 flex gap-2 relative z-20">
+            <button
+              @click="submitStory"
+              :disabled="isPublishingStory || isCheckingStoryContent || Boolean(storyModerationError) || (!storyMediaUrl && !selectedStoryVideoFile && !selectedStoryImageFile) || hasInappropriateStoryVideo || hasInappropriateStoryImage || containsInsultingLanguage(storyCaption)"
+              class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-extrabold text-xs shadow-lg hover:from-emerald-400 disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+            >
+              <svg v-if="isPublishingStory" class="animate-spin h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>{{ t.publishStoryNow }}</span>
+            </button>
+            <button @click="showCreateStoryModal = false; clearStoryMedia();" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
+              {{ t.cancel }}
+            </button>
+          </div>
         </div>
 
         <!-- + Filters Button -->
@@ -866,8 +1497,8 @@
           </button>
         </div>
 
-        <!-- File Pickers -->
-        <div class="flex items-center gap-2 pt-1 relative z-10">
+        <!-- File Pickers: hidden entirely once a preview exists, so the preview shows only the video + Publish -->
+        <div v-if="!storyMediaUrl && selectedStoryMediaType === 'none'" class="flex items-center gap-2 pt-1 relative z-10">
           <label class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold transition-all">
             <input type="file" accept="video/*" multiple @change="handleStoryVideoUpload" class="hidden" />
             <span>{{ t.videoFromDevice }}</span>
@@ -878,22 +1509,7 @@
           </label>
         </div>
 
-        <!-- Publish Story Action -->
-        <div class="pt-2 flex gap-2 relative z-20 bg-slate-900/95 backdrop-blur-sm pb-1">
-          <button
-            @click="submitStory"
-            :disabled="isPublishingStory || isCheckingStoryContent || Boolean(storyModerationError) || (!storyMediaUrl && !selectedStoryVideoFile && !selectedStoryImageFile) || hasInappropriateStoryVideo || hasInappropriateStoryImage || containsInsultingLanguage(storyCaption)"
-            class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-extrabold text-xs shadow-lg hover:from-emerald-400 disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-          >
-            <svg v-if="isPublishingStory" class="animate-spin h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <span>{{ t.publishStoryNow }}</span>
-          </button>
-          <button @click="showCreateStoryModal = false; clearStoryMedia();" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
-            {{ t.cancel }}
-          </button>
+        <!-- بلا زر نشر سفلي مكرّر: زر النشر الوحيد داخل المعاينة أعلاه (يظهر فقط عندما يكون الوسيط جاهزًا) -->
         </div>
       </div>
     </div>
@@ -905,9 +1521,9 @@
       v-if="showCreateShortVideoModal"
       class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
-      <div role="dialog" aria-modal="true" :aria-label="t.uploadShortVideoBtn" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(90dvh,48rem)] overflow-y-auto overscroll-contain space-y-3 sm:space-y-4 relative">
-        <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1"></div>
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3 sticky top-0 bg-slate-900 z-10">
+      <div role="dialog" aria-modal="true" :aria-label="t.uploadShortVideoBtn" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(90dvh,48rem)] overflow-hidden flex flex-col relative">
+        <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1 shrink-0"></div>
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 bg-slate-900 shrink-0">
           <div class="flex items-center gap-2">
             <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
             <h3 class="font-black text-white text-base">{{ t.uploadShortVideoBtn }}</h3>
@@ -915,64 +1531,33 @@
           <button @click="clearShortVideoModal" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
         </div>
 
-        <!-- Video Description / Caption -->
-        <div>
-          <input
-            v-model="shortVideoCaption"
-            type="text"
-            :placeholder="t.shortVideoCaptionPlaceholder"
-            class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none transition-all"
-          />
-          <p v-if="containsInsultingLanguage(shortVideoCaption)" role="alert" class="mt-1.5 text-[10px] font-semibold text-red-400">{{ t.profanityWarning }}</p>
+        <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain space-y-3 sm:space-y-4 pt-3 sm:pt-4">
+
+        <!-- تنبيهات حالة الفيديو القصير: رفض الخادم وأخطاء النشر الظاهرة للمستخدم -->
+        <div
+          v-if="hasInappropriateShortVideo"
+          class="p-3.5 rounded-2xl bg-red-500/15 border border-red-500/60 text-red-400 text-xs font-bold space-y-1.5 shadow-xl"
+        >
+          <div class="flex items-start gap-2">
+            <span class="text-base shrink-0">🚫</span>
+            <p class="leading-relaxed text-red-400">{{ t.shortVideoInappropriateWarning }}</p>
+          </div>
+          <p class="text-[11px] text-red-300/90 pr-6">{{ t.changeShortVideoPrompt }}</p>
         </div>
+        <p v-if="shortVideoModerationError" role="alert" class="text-xs font-semibold text-red-300">{{ shortVideoModerationError }}</p>
 
-        <!-- Selected Video Preview -->
-        <div v-if="shortVideoUrl" class="p-3 rounded-2xl bg-slate-950 border border-slate-800 relative space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-red-400 truncate">🎥 {{ shortVideoFileName }}</span>
-            <button @click="clearShortVideoModal" class="text-xs text-slate-400 hover:text-red-400 font-bold p-1">{{ t.cancelAttachment }}</button>
-          </div>
-          <div class="max-h-44 sm:max-h-60 rounded-xl overflow-hidden bg-black flex items-center justify-center">
-            <video :src="shortVideoUrl" controls playsinline class="max-h-44 sm:max-h-60 w-full object-contain rounded-xl"></video>
-          </div>
-
-          <!-- Checking Short Video Compliance Indicator -->
-          <div
-            v-if="isCheckingShortVideo"
-            class="p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 text-xs font-bold flex items-center gap-2"
-          >
-            <svg class="animate-spin h-3.5 w-3.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <span>{{ t.checkingShortVideo }}</span>
-          </div>
-
-          <!-- Inappropriate Short Video Warning Banner (Red text asking to change video) -->
-          <transition name="slide-fade">
-            <div
-              v-if="hasInappropriateShortVideo"
-              class="p-3.5 rounded-2xl bg-red-500/15 border border-red-500/60 text-red-400 text-xs font-bold space-y-1.5 shadow-xl"
-            >
-              <div class="flex items-start gap-2">
-                <span class="text-base shrink-0">🚫</span>
-                <p class="leading-relaxed text-red-400">{{ t.shortVideoInappropriateWarning }}</p>
-              </div>
-              <p class="text-[11px] text-red-300/90 pr-6">{{ t.changeShortVideoPrompt }}</p>
-            </div>
-          </transition>
-          <p v-if="shortVideoModerationError" role="alert" class="text-xs font-semibold text-red-300">{{ shortVideoModerationError }}</p>
-
-          <!-- Upload Progress -->
-          <div v-if="isUploadingShortVideo" class="p-3 rounded-xl bg-slate-900 border border-emerald-500/40 space-y-2">
-            <div class="flex items-center justify-between text-xs font-bold text-white">
-              <span>{{ t.uploadingVideo }}</span>
-              <span class="text-emerald-400 font-mono text-sm">{{ shortVideoUploadProgress }}%</span>
-            </div>
-            <div class="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800">
-              <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2.5 rounded-full transition-all duration-150" :style="{ width: `${shortVideoUploadProgress}%` }"></div>
-            </div>
-          </div>
+        <!-- Direct-to-cloud uploader: validation, thumbnail, progress, cancel -->
+        <div class="pt-1">
+          <VideoUploader
+            ref="shortVideoUploaderRef"
+            :client-id="clientId"
+            :author="{ name: userName, handle: userHandle, avatar: userAvatar }"
+            :upload-url="uploadUrl('/api/upload/short-video')"
+            :create-url="apiUrl('/api/short-videos')"
+            :direct-signer="requestCloudDirectUpload"
+            @published="handleCloudVideoPublished"
+            @error="(msg: string) => { shortVideoModerationError = String(msg); }"
+          />
         </div>
 
         <!-- File Picker (Switches prompt to Change Video when current video is inappropriate) -->
@@ -988,25 +1573,11 @@
           </label>
         </div>
 
-        <!-- Publish Action (Dimmed color & disabled when inappropriate; restored when replaced with suitable video) -->
         <div class="pt-2 flex gap-2 sticky bottom-0 bg-slate-900/95 backdrop-blur-sm pb-1">
-          <button
-            @click="submitShortVideo"
-            :disabled="isPublishingShortVideo || isCheckingShortVideo || Boolean(shortVideoModerationError) || hasInappropriateShortVideo || !shortVideoUrl || containsInsultingLanguage(shortVideoCaption)"
-            class="flex-1 py-3 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center gap-2"
-            :class="hasInappropriateShortVideo || isCheckingShortVideo || !shortVideoUrl
-              ? 'bg-slate-700 text-slate-400 border border-slate-600 cursor-not-allowed'
-              : 'bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 text-slate-950 shadow-lg cursor-pointer active:scale-95'"
-          >
-            <svg v-if="isPublishingShortVideo" class="animate-spin h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <span>{{ t.publishShortVideoNow }}</span>
-          </button>
-          <button @click="clearShortVideoModal" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
+          <button @click="clearShortVideoModal" class="flex-1 px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
             {{ t.cancel }}
           </button>
+        </div>
         </div>
       </div>
     </div>
@@ -1016,8 +1587,13 @@
     <div
       v-if="activeShortVideoIndex !== null && shortVideos[activeShortVideoIndex]"
       class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 select-none animate-in fade-in zoom-in-95 duration-200"
+      @keydown.left.exact.prevent="navigateShortVideo(-1)"
+      @keydown.right.exact.prevent="navigateShortVideo(1)"
+      @keydown.up.exact.prevent="navigateShortVideo(-1)"
+      @keydown.down.exact.prevent="navigateShortVideo(1)"
+      @keydown.space.exact.prevent="toggleShortVideoPlayPause"
     >
-      <div class="relative w-full max-w-[min(100vw,28rem)] sm:max-w-sm h-[100dvh] sm:h-[88vh] sm:max-h-[52rem] bg-slate-950 rounded-none sm:rounded-[36px] overflow-hidden border-0 sm:border sm:border-slate-800 shadow-none flex flex-col justify-between">
+      <div class="relative w-full w-[100vw] sm:w-[min(92vw,calc(100dvh*9/16))] h-[100dvh] sm:h-auto sm:aspect-[9/16] sm:max-h-[100dvh] bg-slate-950 rounded-none sm:rounded-[36px] overflow-hidden border-0 sm:border sm:border-slate-800 shadow-none flex flex-col justify-between">
         
         <!-- Background Fullscreen Video Player (Tap anywhere to Pause / Play) -->
         <div
@@ -1025,7 +1601,7 @@
           @touchstart="onShortVideoTouchStart"
           @touchend="onShortVideoTouchEnd"
           @wheel.prevent="onShortVideoWheel"
-          class="absolute inset-0 z-0 bg-black flex items-center justify-center cursor-pointer"
+          class="absolute inset-0 z-0 bg-black flex items-center justify-center cursor-pointer snap-center"
         >
           <video
             :key="shortVideos[activeShortVideoIndex].id"
@@ -1036,6 +1612,7 @@
             :muted="isShortVideoMuted"
             autoplay
             playsinline
+            webkit-playsinline
             loop
             @play="handleShortVideoPlay"
             @pause="isShortVideoPaused = true"
@@ -1047,7 +1624,7 @@
           <!-- Paused Center Indicator -->
           <div
             v-if="isShortVideoPaused"
-            class="absolute inset-0 flex items-center justify-center pointer-events-none z-10"
+            class="absolute inset-0 flex items-center justify-center pointer-events-none z-10 flex-col gap-3"
           >
             <div class="w-16 h-16 rounded-full bg-black/60 border border-white/25 flex items-center justify-center text-white shadow-2xl">
               <svg class="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
@@ -1102,12 +1679,13 @@
             <!-- Delete Short Video Button (Author Only) -->
             <button
               v-if="shortVideos[activeShortVideoIndex].clientId === clientId"
+              :disabled="shortVideoDeleteLoading"
               @click.stop="requestDeleteShortVideo(shortVideos[activeShortVideoIndex].id)"
               class="px-2.5 py-1.5 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 hover:bg-red-600 hover:text-white transition-all text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 shadow-md"
               :title="t.delete"
             >
-              <span>🗑️</span>
-              <span>{{ t.delete }}</span>
+              <span>{{ shortVideoDeleteLoading ? '⏳' : '🗑️' }}</span>
+              <span>{{ shortVideoDeleteLoading ? t.deletingShortVideo : t.delete }}</span>
             </button>
 
             <button @click.stop="closeShortVideoViewer" class="w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white font-bold flex items-center justify-center text-sm shadow-lg border border-slate-700/80 cursor-pointer">
@@ -1130,22 +1708,12 @@
               <span class="text-[10px] text-emerald-400 font-semibold block">🎬 MAGMA Reels Player</span>
             </div>
 
-            <!-- Private Heart Like Button (Green / Black - Visible only to user) -->
-            <button
-              @click="togglePrivateShortVideoLike(shortVideos[activeShortVideoIndex].id)"
-              class="w-12 h-12 rounded-full bg-slate-900/90 border border-slate-700/80 flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0"
+            <!-- Private soft-green heart (visible only to the user who tapped) -->
+            <SoftGreenHeartButton
+              :model-value="isShortVideoLiked(shortVideos[activeShortVideoIndex].id)"
+              @update:model-value="togglePrivateShortVideoLike(shortVideos[activeShortVideoIndex].id)"
               :title="t.privateLikeTitle"
-            >
-              <svg
-                class="w-6 h-6 transition-colors"
-                :class="isShortVideoLiked(shortVideos[activeShortVideoIndex].id) ? 'text-black fill-black bg-white rounded-full p-0.5' : 'text-emerald-400 fill-none'"
-                stroke="currentColor"
-                stroke-width="2.5"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-            </button>
+            />
           </div>
 
           <!-- Comments Section (WebSocket Synced, Delete & Edit without "edited" label) -->
@@ -1166,8 +1734,8 @@
                     <div class="flex items-center gap-2">
                       <span class="text-[9px] text-slate-500">{{ c.createdAt }}</span>
                       <!-- Edit & Delete (if author / client) -->
-                      <div v-if="editingShortVideoCommentId !== c.id && c.clientId === clientId" class="flex items-center gap-1.5">
-                        <button @click="startEditShortVideoComment(c)" class="text-[9px] text-slate-400 hover:text-emerald-400 font-bold">{{ t.edit }}</button>
+                      <div v-if="editingShortVideoCommentId !== c.id && (c.clientId === clientId)" class="flex items-center gap-1.5">
+                        <button v-if="c.clientId === clientId" @click="startEditShortVideoComment(c)" class="text-[9px] text-slate-400 hover:text-emerald-400 font-bold">{{ t.edit }}</button>
                         <button @click="deleteShortVideoComment(shortVideos[activeShortVideoIndex].id, c.id)" class="text-[9px] text-slate-400 hover:text-red-400 font-bold">{{ t.delete }}</button>
                       </div>
                     </div>
@@ -1284,9 +1852,10 @@
             preload="auto"
             controls
             playsinline
-             :muted="false"
-             @loadedmetadata="restoreVideoAudio"
-             @play="restoreVideoAudio"
+            webkit-playsinline
+            :muted="isStoryVideoMuted"
+            @loadedmetadata="restoreVideoAudio"
+            @play="restoreVideoAudio"
             @loadstart="isStoryVideoBuffering = true"
             @waiting="isStoryVideoBuffering = true"
             @stalled="isStoryVideoBuffering = true"
@@ -1294,14 +1863,25 @@
             @playing="isStoryVideoBuffering = false"
             @timeupdate="onStoryVideoTimeUpdate"
             @ended="onStoryVideoEnded"
-             class="w-full h-full object-contain"
+            class="w-full h-full object-contain"
           ></video>
           <img
             v-else
             :src="mediaSrc(stories[activeStoryIndex].mediaUrl)"
             alt="القصة"
-             class="w-full h-full object-contain"
+            class="w-full h-full object-contain"
           />
+
+          <!-- Audio Unmute/Mute Manual Toggle Button -->
+          <button
+            v-if="stories[activeStoryIndex].mediaType === 'video'"
+            @click.stop="toggleStoryVideoMute"
+            class="absolute bottom-4 right-4 z-30 p-2.5 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white border border-slate-700/60 shadow-lg transition-transform active:scale-95 flex items-center justify-center"
+            :title="isStoryVideoMuted ? 'تشغيل الصوت' : 'كتم الصوت'"
+          >
+            <span v-if="isStoryVideoMuted" class="text-base">🔇</span>
+            <span v-else class="text-base">🔊</span>
+          </button>
 
           <!-- Smooth Buffering Indicator for High-Quality Videos -->
           <div
@@ -1735,22 +2315,21 @@
                   : 'bg-slate-800/95 text-slate-100 border border-slate-700/70 rounded-bl-sm'"
               >
                 <!-- Decrypting Media Placeholder -->
-                <div v-if="msg.mediaDecrypting" class="rounded-xl bg-slate-950/80 border border-slate-700/60 px-4 py-6 text-center space-y-1.5">
+                <div v-if="msg.mediaDecrypting" class="rounded-xl bg-slate-950/80 border border-slate-700/60 px-4 py-6 text-center">
                   <div class="w-5 h-5 mx-auto border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-                  <p class="text-[10px] font-bold text-emerald-300">{{ t.decryptingMediaNotice }}</p>
                 </div>
-
-                <!-- Chat Video Attachment (E2EE Decrypted Local Blob from HTTPS Ciphertext) -->
-                <div v-else-if="msg.mediaType === 'video' && msg.mediaUrl" class="rounded-xl overflow-hidden bg-black" @contextmenu="lockdownMode ? $event.preventDefault() : undefined">
+<!-- Chat Video Attachment (E2EE Decrypted Local Blob from HTTPS Ciphertext) -->
+                <div v-else-if="msg.mediaType === 'video' && msg.mediaUrl" class="rounded-xl overflow-hidden bg-black relative" @contextmenu="lockdownMode ? $event.preventDefault() : undefined">
                   <video
                     :src="msg.mediaUrl"
                     controls
                     :controlsList="lockdownMode ? 'nodownload' : undefined"
+                    autoplay
+                    muted
                     playsinline
+                    webkit-playsinline
                     preload="auto"
-                    :muted="false"
                     @loadedmetadata="restoreVideoAudio"
-                    @play="restoreVideoAudio"
                     class="max-h-56 w-full object-contain rounded-xl"
                   ></video>
                 </div>
@@ -1840,6 +2419,17 @@
               class="flex-1 min-w-0 bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
             />
 
+            <!-- Emoji Picker Button -->
+            <button
+              type="button"
+              @click="showEmojiPicker = !showEmojiPicker"
+              :class="{ 'bg-emerald-500/20 text-emerald-400': showEmojiPicker, 'bg-slate-800/50 text-slate-400': !showEmojiPicker }"
+              class="w-9 h-9 rounded-xl border border-slate-700/50 flex items-center justify-center cursor-pointer shrink-0 transition-all active:scale-95 hover:bg-slate-700/50"
+              :title="t.emojiPicker"
+            >
+              <span class="text-base">😀</span>
+            </button>
+
             <!-- Send Button -->
             <button
               type="submit"
@@ -1849,6 +2439,26 @@
               {{ t.send }}
             </button>
           </form>
+
+          <!-- Emoji Picker Panel -->
+          <div v-if="showEmojiPicker" class="w-full bg-slate-950/95 border-t border-slate-800 rounded-t-2xl p-3 max-h-64 overflow-auto animate-slide-up">
+            <!-- Search -->
+            <input
+              v-model="emojiSearchQuery"
+              type="search"
+              placeholder="🔍 ابحث عن إيموجي..."
+              class="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none mb-3"
+            />
+            <!-- Categories -->
+            <div class="flex gap-1 overflow-x-auto pb-2 mb-2 border-b border-slate-800">
+              <button v-for="cat in emojiCategories" :key="cat.key" @click="activeEmojiCategory = cat.key" :class="activeEmojiCategory === cat.key ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400 hover:text-white'" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors">{{ cat.label }}</button>
+            </div>
+            <!-- Emoji Grid -->
+            <div class="grid grid-cols-8 gap-1">
+              <button v-for="emoji in filteredEmojis" :key="emoji" @click="insertEmoji(emoji)" type="button" class="text-xl p-2 rounded-lg hover:bg-slate-800 active:scale-90 transition-transform" :title="emoji">{{ emoji }}</button>
+            </div>
+          </div>
+
           <p v-if="containsInsultingLanguage(chatMessageDraft)" role="alert" class="px-3 pb-2 text-[10px] font-semibold text-red-300">{{ t.profanityWarning }}</p>
         </template>
 
@@ -1856,17 +2466,192 @@
     </div>
     </Teleport>
 
+    <!-- ReelsFeed Full-Screen Viewer -->
+    <Teleport to="body">
+      <ReelsFeed
+        v-if="showReelsFeed"
+        :videos="reelsFeedVideos"
+        :initialIndex="reelsFeedInitialIndex"
+        :hasMore="reelsFeedHasMore"
+        :isLoading="reelsFeedIsLoading"
+        :current-client-id="clientId"
+        :deleting-short-video-id="deletingShortVideoId"
+        :delete-error="shortVideoDeleteError"
+        @close="closeReelsFeed"
+        @loadMore="loadMoreReelsVideos"
+        @like="handleReelsFeedLike"
+        @openComments="handleReelsFeedOpenComments"
+        @requestDelete="handleReelsFeedDeleteRequest"
+      />
+    </Teleport>
+
   </div>
+</div>
 </template>
 
-
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue';
+import { ref, reactive, computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import type { PublicKeyBundle, SealedEnvelope } from './crypto/e2eeEngine';
 import { containsInsultingLanguage } from './utils/contentModeration';
+import ReelsFeed from '@/components/ReelsFeed.vue';
+import VideoUploader from '@/components/VideoUploader.vue';
+import SoftGreenHeartButton from '@/components/SoftGreenHeartButton.vue';
+import { shortVideosToReelVideos, type ReelVideo } from '@/types/reel';
+
+// --- Auth gate (sign-up screen) -------------------------------------------
+const AUTH_LS_KEY = 'magma_auth_v1';
+
+function readStoredAuth(): boolean {
+  try {
+    return !!localStorage.getItem(AUTH_LS_KEY);
+  } catch (e) {
+    return false;
+  }
+}
+
+const isSignedIn = ref(readStoredAuth());
+const isLoginMode = ref(false);
+const firstName = ref('');
+const lastName = ref('');
+const signupEmail = ref('');
+const signupPassword = ref('');
+const confirmPassword = ref('');
+const agree = ref(false);
+const loginEmail = ref('');
+const loginPassword = ref('');
+const signupError = ref('');
+const loginError = ref('');
+const showPassword = ref(false);
+const passwordStrength = ref(0);
+const passwordStrengthLabel = ref('');
+
+function createAccount() {
+  signupError.value = '';
+  const cleanFirst = firstName.value.trim();
+  const cleanLast = lastName.value.trim();
+  const cleanEmail = signupEmail.value.trim();
+
+  if (!cleanFirst || !cleanLast) {
+    signupError.value = 'يرجى إدخال الاسم الأول واسم العائلة';
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    signupError.value = 'يرجى إدخال بريد إلكتروني صحيح';
+    return;
+  }
+  if (signupPassword.value.length < 8) {
+    signupError.value = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+    return;
+  }
+  if (signupPassword.value !== confirmPassword.value) {
+    signupError.value = 'كلمتا المرور غير متطابقتين';
+    return;
+  }
+  if (!agree.value) {
+    signupError.value = 'يجب الموافقة على شروط الاستخدام وسياسة الخصوصية';
+    return;
+  }
+
+  try {
+    localStorage.setItem(AUTH_LS_KEY, JSON.stringify({
+      firstName: cleanFirst,
+      lastName: cleanLast,
+      email: cleanEmail,
+      createdAt: Date.now()
+    }));
+  } catch (e) {
+    // private mode / storage disabled – proceed anyway
+  }
+isSignedIn.value = true;
+}
+
+function login() {
+  loginError.value = '';
+  const cleanEmail = loginEmail.value.trim();
+
+  if (!cleanEmail) {
+    loginError.value = 'يرجى إدخال البريد الإلكتروني';
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    loginError.value = 'يرجى إدخال بريد إلكتروني صحيح';
+    return;
+  }
+  if (!loginPassword.value) {
+    loginError.value = 'يرجى إدخال كلمة المرور';
+    return;
+  }
+  if (loginPassword.value.length < 8) {
+    loginError.value = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+    return;
+  }
+
+  try {
+    const stored = localStorage.getItem(AUTH_LS_KEY);
+    let userData: { firstName?: string; lastName?: string; email: string; createdAt?: number } | null = null;
+    if (stored) {
+      userData = JSON.parse(stored);
+      if (userData && userData.email !== cleanEmail) {
+        loginError.value = 'البريد الإلكتروني غير مسجل';
+        return;
+      }
+    }
+    localStorage.setItem(AUTH_LS_KEY, JSON.stringify({
+      firstName: userData?.firstName || '',
+      lastName: userData?.lastName || '',
+      email: cleanEmail,
+      createdAt: userData?.createdAt || Date.now()
+    }));
+  } catch (e) {
+    // private mode / storage disabled – proceed anyway
+  }
+  isSignedIn.value = true;
+  isLoginMode.value = false;
+}
+
+// Password strength meter
+function updatePasswordStrength() {
+  const p = signupPassword.value;
+  let score = 0;
+  if (p.length >= 8) score++;
+  if (/[A-Z]/.test(p)) score++;
+  if (/[a-z]/.test(p)) score++;
+  if (/[0-9]/.test(p)) score++;
+  if (/[^A-Za-z0-9]/.test(p)) score++;
+  passwordStrength.value = Math.min(score, 4);
+  const labels = ['ضعيفة جداً', 'ضعيفة', 'متوسطة', 'قوية', 'قوية جداً'];
+  passwordStrengthLabel.value = labels[passwordStrength.value] || '';
+}
+
+// Watch signupPassword to update strength meter
+watch(signupPassword, updatePasswordStrength);
+
+// Sign out function
+function signOut() {
+  try {
+    localStorage.removeItem(AUTH_LS_KEY);
+  } catch (e) {
+    // ignore
+  }
+  isSignedIn.value = false;
+  isLoginMode.value = false;
+  // Clear user data
+  firstName.value = '';
+  lastName.value = '';
+  signupEmail.value = '';
+  signupPassword.value = '';
+  confirmPassword.value = '';
+  loginEmail.value = '';
+  loginPassword.value = '';
+  agree.value = false;
+  signupError.value = '';
+  loginError.value = '';
+  passwordStrength.value = 0;
+  passwordStrengthLabel.value = '';
+  showProfileModal.value = false;
+}
 
 const magmaLogoUrl = `${import.meta.env.BASE_URL}magma-logo.jpg`;
-
 type MagmaE2EEInstance = typeof import('./crypto/e2eeEngine').magmaE2EE;
 const magmaE2EE = shallowRef<MagmaE2EEInstance | null>(null);
 let magmaE2EELoadPromise: Promise<MagmaE2EEInstance> | null = null;
@@ -1925,6 +2710,7 @@ function getWebSocketUrl(): string {
     const wsBase = RAW_API_BASE_URL.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://');
     return `${wsBase}/ws`;
   }
+  // LAN / localhost dev: VITE_API_URL is empty so Vite proxy handles /ws → localhost:3000
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/ws`;
 }
@@ -1974,6 +2760,7 @@ export interface Story {
   filterStyle?: string;
   createdAt: string;
   timestamp: number;
+  uploadState?: 'pending' | 'complete' | 'failed';
 }
 
 export interface ShortVideo {
@@ -1990,6 +2777,7 @@ export interface ShortVideo {
   createdAt: string;
   timestamp: number;
   comments: Comment[];
+  isLikedByCurrentUser?: boolean;
 }
 
 export interface ChatUser {
@@ -2022,6 +2810,7 @@ export interface ChatMessage {
   lockdownEnforced?: boolean;
   createdAt: string;
   timestamp: number;
+  _pendingUpload?: boolean;
 }
 
 function getOrCreateSessionClientId(): string {
@@ -2072,6 +2861,14 @@ const i18n = {
     disconnected: 'منقطع',
     online: 'متصل',
     profile: 'الملف الشخصي',
+    logout: 'تسجيل الخروج',
+    login: 'تسجيل الدخول',
+    signup: 'إنشاء حساب',
+    email: 'البريد الإلكتروني',
+    password: 'كلمة المرور',
+    forgotPassword: 'نسيت كلمة المرور؟',
+    dontHaveAccount: 'ليس لديك حساب؟',
+    alreadyHaveAccount: 'لديك حساب بالفعل؟',
     stories: 'القصص',
     addStory: 'إضافة قصة',
     whatsOnYourMind: 'ماذا يدور في ذهنك؟ اكتب منشورك وشارك فيديو عادياً من جهازك...',
@@ -2107,6 +2904,14 @@ const i18n = {
     saveAndClose: 'حفظ وإغلاق',
     nameLabel: 'الاسم',
     usernameLabel: 'اسم المستخدم (المعرف)',
+    locationLabel: 'الموقع',
+    useMyLocation: 'استخدم موقعي',
+    locationPlaceholder: 'مثال: الرياض، السعودية',
+    locationDetecting: 'جارٍ تحديد الموقع…',
+    locationDenied: 'تعذّر تحديد الموقع. يمكنك كتابة موقعك يدويًا في الحقل أعلاه.',
+    locationUnsupported: 'المتصفح لا يدعم تحديد الموقع. اكتب موقعك يدويًا في الحقل أعلاه.',
+    locationSecureNote: 'أدخل الموقع يدويًا على هذا الاتصال غير الآمن — التحديد التلقائي يعمل عبر HTTPS.',
+    clearLocation: 'إزالة الموقع',
     uploadAvatarBtn: '📷 رفع صورة شخصية من جهازي',
     deleteAvatarBtn: 'حذف صورة الملف الشخصي',
     avatarSetSuccess: 'تم تعيين صورتك الشخصية بنجاح',
@@ -2141,6 +2946,8 @@ const i18n = {
     shortVideoInappropriateWarning: 'هذا المحتوى لا يتوافق مع معايير المنصة يرجى استبداله بمحتوى مناسب',
     shortVideoPlaybackError: 'تعذّر تشغيل هذا الفيديو. جرّب مقطعاً آخر.',
     shortVideoDeleteOffline: 'تعذّر حذف الفيديو لعدم الاتصال بالخادم.',
+    confirmDeleteShortVideo: 'هل أنت متأكد من حذف هذا الفيديو نهائيًا؟',
+    deletingShortVideo: 'جارٍ الحذف...',
     shortVideoDeleteRejected: 'رفض الخادم حذف الفيديو. حاول مرة أخرى.',
     shortVideoDeleteUnconfirmed: 'لم يؤكد الخادم حذف الفيديو. حاول مرة أخرى.',
     changeShortVideoPrompt: 'يرجى تغيير الفيديو واختيار فيديو مناسب للمتابعة.',
@@ -2187,8 +2994,10 @@ const i18n = {
     secureContextRequired: 'لتفعيل التشفير وتدوير المفاتيح، افتح MAGMA عبر HTTPS أو localhost.',
     rotateKeysBtn: 'تدوير وتصفير مفاتيح Secure Enclave',
     decryptingMediaNotice: 'جاري فك التشفير محلياً (AES-256 / ChaCha20)...',
+    playVideoLabel: 'تشغيل الفيديو',
     lockdownHiddenPreview: '🔒 رسالة مشفرة (Lockdown Mode)',
-    confirmSafetyNumberBtn: 'تحقّقت من رمز الأمان مع الطرف الآخر'
+    confirmSafetyNumberBtn: 'تحقّقت من رمز الأمان مع الطرف الآخر',
+    emojiPicker: 'منتقي الإيموجي'
   },
   en: {
     connected: 'Connected',
@@ -2196,6 +3005,14 @@ const i18n = {
     disconnected: 'Disconnected',
     online: 'online',
     profile: 'Profile',
+    logout: 'Log out',
+    login: 'Log in',
+    signup: 'Sign up',
+    email: 'Email',
+    password: 'Password',
+    forgotPassword: 'Forgot password?',
+    dontHaveAccount: 'Don\'t have an account?',
+    alreadyHaveAccount: 'Already have an account?',
     stories: 'Stories',
     addStory: 'Add Story',
     whatsOnYourMind: "What's on your mind? Write a post and share a regular video from your device...",
@@ -2231,6 +3048,14 @@ const i18n = {
     saveAndClose: 'Save & Close',
     nameLabel: 'Name',
     usernameLabel: 'Username',
+    locationLabel: 'Location',
+    useMyLocation: 'Use my location',
+    locationPlaceholder: 'e.g. Riyadh, Saudi Arabia',
+    locationDetecting: 'Finding your location…',
+    locationDenied: 'Could not detect your location. You can type it manually in the field above.',
+    locationUnsupported: 'Your browser does not support location detection. Type your location manually above.',
+    locationSecureNote: 'Type your location manually on this insecure connection — auto-detect works over HTTPS.',
+    clearLocation: 'Clear location',
     uploadAvatarBtn: '📷 Upload Profile Picture',
     deleteAvatarBtn: 'Delete profile picture',
     avatarSetSuccess: 'Profile picture set successfully',
@@ -2265,6 +3090,8 @@ const i18n = {
     shortVideoInappropriateWarning: 'This content does not comply with platform standards. Please replace it with appropriate content.',
     shortVideoPlaybackError: 'This video could not be played. Try another clip.',
     shortVideoDeleteOffline: 'Could not delete the video while disconnected from the server.',
+    confirmDeleteShortVideo: 'Are you sure you want to permanently delete this video?',
+    deletingShortVideo: 'Deleting...',
     shortVideoDeleteRejected: 'The server rejected the video deletion. Please try again.',
     shortVideoDeleteUnconfirmed: 'The server did not confirm the deletion. Please try again.',
     changeShortVideoPrompt: 'Please change the video and select an appropriate video to continue.',
@@ -2311,8 +3138,10 @@ const i18n = {
     secureContextRequired: 'Open MAGMA over HTTPS or localhost to use encryption and rotate keys.',
     rotateKeysBtn: 'Rotate & Wipe Secure Enclave Keys',
     decryptingMediaNotice: 'Decrypting locally (AES-256 / ChaCha20)...',
+    playVideoLabel: 'Play Video',
     lockdownHiddenPreview: '🔒 Encrypted message (Lockdown Mode)',
-    confirmSafetyNumberBtn: 'I verified this safety number with the other person'
+    confirmSafetyNumberBtn: 'I verified this safety number with the other person',
+    emojiPicker: 'Emoji Picker'
   },
   ko: {
     connected: '연결됨',
@@ -2320,6 +3149,14 @@ const i18n = {
     disconnected: '연결 끊김',
     online: '온라인',
     profile: '프로필',
+    logout: '로그아웃',
+    login: '로그인',
+    signup: '회원가입',
+    email: '이메일',
+    password: '비밀번호',
+    forgotPassword: '비밀번호를 잊으셨나요?',
+    dontHaveAccount: '계정이 없으신가요?',
+    alreadyHaveAccount: '이미 계정이 있으신가요?',
     stories: '스토리',
     addStory: '스토리 추가',
     whatsOnYourMind: '무슨 생각을 하고 계신가요? 글을 작성하고 동영상이나 사진을 공유하세요...',
@@ -2355,6 +3192,14 @@ const i18n = {
     saveAndClose: '저장 및 닫기',
     nameLabel: '이름',
     usernameLabel: '사용자 이름',
+    locationLabel: '위치',
+    useMyLocation: '내 위치 사용',
+    locationPlaceholder: '예: 서울, 대한민국',
+    locationDetecting: '위치를 찾는 중…',
+    locationDenied: '위치를 찾을 수 없습니다. 위에 직접 입력할 수 있습니다.',
+    locationUnsupported: '이 브라우저는 위치 찾기를 지원하지 않습니다. 위에 직접 입력하세요.',
+    locationSecureNote: '안전하지 않은 연결에서는 위치를 직접 입력하세요. 자동 탐지는 HTTPS에서 작동합니다.',
+    clearLocation: '위치 지우기',
     uploadAvatarBtn: '📷 프로필 사진 업로드',
     deleteAvatarBtn: '프로필 사진 삭제',
     avatarSetSuccess: '프로필 사진이 설정되었습니다',
@@ -2389,6 +3234,8 @@ const i18n = {
     shortVideoInappropriateWarning: '이 콘텐츠는 플랫폼 기준에 부합하지 않습니다. 적절한 콘텐츠로 교체해 주세요.',
     shortVideoPlaybackError: '이 동영상을 재생할 수 없습니다. 다른 동영상을 시도해 주세요.',
     shortVideoDeleteOffline: '서버에 연결되지 않아 동영상을 삭제할 수 없습니다.',
+    confirmDeleteShortVideo: '이 동영상을 영구적으로 삭제하시겠습니까?',
+    deletingShortVideo: '삭제 중...',
     shortVideoDeleteRejected: '서버가 동영상 삭제를 거부했습니다. 다시 시도해 주세요.',
     shortVideoDeleteUnconfirmed: '서버에서 삭제를 확인하지 않았습니다. 다시 시도해 주세요.',
     changeShortVideoPrompt: '계속하려면 동영상을 변경하고 적절한 동영상을 선택해 주세요.',
@@ -2435,8 +3282,10 @@ const i18n = {
     secureContextRequired: '암호화 및 키 재설정을 사용하려면 HTTPS 또는 localhost로 MAGMA를 여세요.',
     rotateKeysBtn: 'Secure Enclave 키 회전 및 초기화',
     decryptingMediaNotice: '로컬 복호화 중 (AES-256 / ChaCha20)...',
+    playVideoLabel: '비디오 재생',
     lockdownHiddenPreview: '🔒 암호화된 메시지 (Lockdown Mode)',
-    confirmSafetyNumberBtn: '상대방과 이 보안 번호를 확인했습니다'
+    confirmSafetyNumberBtn: '상대방과 이 보안 번호를 확인했습니다',
+    emojiPicker: '이모지'
   }
 };
 
@@ -2446,6 +3295,9 @@ const t = computed(() => i18n[currentLang.value] || i18n.ar);
 const userName = ref('مستخدم MAGMA');
 const userHandle = ref('magma_' + Math.floor(100 + Math.random() * 900));
 const userAvatar = ref<string>(''); // Pure real image uploaded by user
+const userLocation = ref<string>((() => { try { return window.localStorage.getItem('magma-user-location') || ''; } catch { return ''; } })()); // Optional, local-only profile location text (never sent by default)
+const detectingLocation = ref(false);
+const locationHint = ref<string>('');
 const avatarInputRef = ref<HTMLInputElement | null>(null);
 const showProfileModal = ref(false);
 
@@ -2479,6 +3331,7 @@ let postMediaModerationToken = 0;
 // Short Videos State
 const shortVideos = ref<ShortVideo[]>([]);
 const showCreateShortVideoModal = ref(false);
+const shortVideoUploaderRef = ref<any>(null);
 const shortVideoCaption = ref('');
 const selectedShortVideoFile = ref<File | null>(null);
 const shortVideoUrl = ref('');
@@ -2492,24 +3345,174 @@ const isCheckingShortVideo = ref(false);
 let shortVideoModerationToken = 0;
 const privateLikedShortVideos = ref<string[]>([]);
 
+// ReelsFeed State (Full-screen TikTok/Reels style viewer)
+const showReelsFeed = ref(false);
+const reelsFeedVideos = ref<ReelVideo[]>([]);
+const reelsFeedInitialIndex = ref(0);
+const reelsFeedHasMore = ref(true);
+const reelsFeedIsLoading = ref(false);
+// Cursor for infinite scroll: timestamp of the last item of the previous page.
+const reelsFeedCursor = ref<number | null>(null);
+
 function isShortVideoLiked(id: string): boolean {
-  return privateLikedShortVideos.value.includes(id);
+  // حالة هذا المستخدم وحده: الحالة المحلية هي المرجع الفوري (لا يظهر الإعجاب
+  // إلا لمن ضغطه)، ثم قيم الخادم isLikedByCurrentUser المحسوبة له وحده،
+  // ثم المخزّن محليًا. لا تُبثّ هذه القيمة لأي عميل آخر أبدًا.
+  if (privateLikedShortVideos.value.includes(id)) return true;
+  const video = shortVideos.value.find((v) => v.id === id);
+  return video?.isLikedByCurrentUser === true;
 }
 
 function togglePrivateShortVideoLike(id: string) {
   const index = privateLikedShortVideos.value.indexOf(id);
-  if (index === -1) {
-    privateLikedShortVideos.value.push(id);
+  const nowLiked = index === -1;
+  if (nowLiked) privateLikedShortVideos.value.push(id);
+  else privateLikedShortVideos.value.splice(index, 1);
+  const video = shortVideos.value.find((v) => v.id === id);
+  if (video) video.isLikedByCurrentUser = nowLiked;
+  // حفظ في الخادم: يُربط user_id بـ video_id ولا يعود إلا isLikedByCurrentUser للمستخدم نفسه
+  const payload = { action: 'toggle_short_video_like', shortVideoId: id, clientId: clientId.value };
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(payload));
   } else {
-    privateLikedShortVideos.value.splice(index, 1);
+    fetch(apiUrl(`/api/short-videos/${id}/like`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clientId: clientId.value }),
+    }).catch(() => {});
   }
+}
+
+// Convert ShortVideo[] to ReelVideo[] for ReelsFeed
+function convertShortVideosToReelVideos(videos: ShortVideo[]): ReelVideo[] {
+  return shortVideosToReelVideos(videos).map((v) => ({
+    ...v,
+    videoUrl: mediaSrc(v.videoUrl),
+    poster: mediaSrc(v.poster ?? v.thumbnailUrl) || undefined,
+    thumbnailUrl: mediaSrc(v.thumbnailUrl ?? v.poster) || undefined,
+    author: { ...v.author, avatar: mediaSrc(v.author.avatar) },
+    comments: v.comments?.map((c) => ({
+      ...c,
+      author: { ...c.author, avatar: mediaSrc(c.author.avatar) },
+    })),
+    isLiked: isShortVideoLiked(v.id),
+  }));
+}
+
+// Open ReelsFeed full-screen viewer
+async function openReelsFeed(index: number) {
+  pauseAllOtherVideos();
+  if (!shortVideos.value.length) await fetchShortVideos();
+  reelsFeedVideos.value = convertShortVideosToReelVideos(shortVideos.value).filter((v) => !deletedShortVideoIds.value.has(v.id));
+  reelsFeedInitialIndex.value = Math.min(Math.max(index, 0), Math.max(reelsFeedVideos.value.length - 1, 0));
+  // Seed the cursor with the oldest (smallest timestamp) loaded video.
+  reelsFeedCursor.value = reelsFeedVideos.value.reduce<number | null>((min, v) => (typeof v.timestamp === 'number' && Number.isFinite(v.timestamp) && v.timestamp < (min ?? Infinity) ? v.timestamp : min), null);
+  reelsFeedHasMore.value = true;
+  reelsFeedIsLoading.value = false;
+  showReelsFeed.value = true;
+}
+
+// Load the next cursor page (10 at a time) for infinite scroll.
+async function loadMoreReelsVideos() {
+  if (reelsFeedIsLoading.value || !reelsFeedHasMore.value) return;
+  reelsFeedIsLoading.value = true;
+  try {
+    const params = new URLSearchParams({ clientId: clientId.value, limit: '10' });
+    if (reelsFeedCursor.value !== null) params.set('cursor', String(reelsFeedCursor.value));
+    const res = await fetch(apiUrl(`/api/short-videos?${params.toString()}`));
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      reelsFeedHasMore.value = false;
+      return;
+    }
+    const data = await res.json();
+    const fresh: ShortVideo[] = Array.isArray(data?.shortVideos) ? data.shortVideos : [];
+    const knownIds = new Set(reelsFeedVideos.value.map((v) => v.id));
+    const added = convertShortVideosToReelVideos(fresh).filter((v) => !knownIds.has(v.id) && !deletedShortVideoIds.value.has(v.id));
+    if (added.length) {
+      reelsFeedVideos.value = [...reelsFeedVideos.value, ...added];
+      reelsFeedCursor.value = typeof data?.nextCursor === 'number' ? data.nextCursor : added[added.length - 1].timestamp ?? null;
+    }
+    reelsFeedHasMore.value = data?.hasMore === true ? true : added.length > 0 && data?.hasMore !== false;
+    if (!added.length) reelsFeedHasMore.value = false;
+  } catch (e) {
+    console.error('Failed to load more reels:', e);
+    reelsFeedHasMore.value = false;
+  } finally {
+    reelsFeedIsLoading.value = false;
+  }
+}
+
+// Direct-to-cloud upload finished (server transcoded to H.264 + thumbnail,
+// and broadcast the new short video): close the create modal.
+/**
+ * توقيع رفع مباشر إلى السحابة (انظر docs/reels-cloud-integration.md):
+ * يطلب رابط PUT موقّعًا قصير العمر من الخادم؛ وعند غياب إعدادات S3/R2
+ * يرمي CLOUD_UNAVAILABLE ليرجع VideoUploader تلقائيًا للرفع عبر الخادم.
+ * لا تُرسَل أي مفاتيح سرية إلى المتصفح — التوقيع يحدث في الخادم فقط.
+ */
+let cloudConfigured: boolean | null = null;
+async function requestCloudDirectUpload(
+  file: File,
+): Promise<{ uploadUrl: string; publicUrl: string; headers?: Record<string, string> }> {
+  if (cloudConfigured === false) throw new Error('CLOUD_UNAVAILABLE');
+  try {
+    if (cloudConfigured === null) {
+      const statusRes = await fetch(uploadUrl('/api/cloud/status'));
+      if (statusRes.ok) {
+        const statusData = (await statusRes.json()) as { configured?: boolean };
+        cloudConfigured = statusData.configured === true;
+        if (!cloudConfigured) throw new Error('CLOUD_UNAVAILABLE');
+      }
+    }
+    const res = await fetch(uploadUrl('/api/cloud/signed-upload'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clientId: clientId.value, fileName: file.name, contentType: file.type || 'video/mp4', sizeBytes: file.size }),
+    });
+    if (res.status === 503) cloudConfigured = false;
+    if (!res.ok) throw new Error('CLOUD_UNAVAILABLE');
+    const data = (await res.json()) as { uploadUrl?: string; publicUrl?: string; headers?: Record<string, string> };
+    if (!data.uploadUrl || !data.publicUrl) throw new Error('CLOUD_UNAVAILABLE');
+    return { uploadUrl: data.uploadUrl, publicUrl: data.publicUrl, headers: data.headers };
+  } catch (err) {
+    console.warn('[cloud] Direct upload unavailable, falling back to server upload:', err instanceof Error ? err.message : err);
+    throw new Error('CLOUD_UNAVAILABLE');
+  }
+}
+
+function handleCloudVideoPublished() {
+  clearShortVideoModal();
+}
+
+function closeReelsFeed() {
+  showReelsFeed.value = false;
+  reelsFeedVideos.value = [];
+}
+
+// ReelsFeed event handlers
+function handleReelsFeedLike(videoId: string) {
+  togglePrivateShortVideoLike(videoId);
+  const idx = reelsFeedVideos.value.findIndex(v => v.id === videoId);
+  if (idx !== -1) {
+    reelsFeedVideos.value[idx] = { ...reelsFeedVideos.value[idx], isLiked: isShortVideoLiked(videoId) };
+  }
+}
+
+function handleReelsFeedOpenComments(video: ReelVideo) {
+  const idx = shortVideos.value.findIndex(v => v.id === video.id);
+  if (idx === -1) return;
+  // Reuse the existing short-video viewer, which already hosts the comments UI.
+  closeReelsFeed();
+  openShortVideoViewer(idx);
 }
 
 async function extractVideoFrames(file: File, maxFrames = 4): Promise<string[]> {
   return new Promise((resolve) => {
     const objectUrl = URL.createObjectURL(file);
     const video = document.createElement('video');
-    video.muted = true;
+    video.muted = false;
+    video.volume = 1;
     video.playsInline = true;
     video.preload = 'auto';
     video.src = objectUrl;
@@ -2640,41 +3643,15 @@ async function checkPostMedia(file: File, mediaType: 'image' | 'video') {
 
 async function handleShortVideoUpload(e: Event) {
   const target = e.target as HTMLInputElement;
-  if (target.files && target.files[0]) {
-    const file = target.files[0];
-    const currentToken = ++shortVideoModerationToken;
-
-    selectedShortVideoFile.value = file;
-    shortVideoFileName.value = file.name;
-    hasInappropriateShortVideo.value = false;
-    shortVideoModerationError.value = '';
-
-    if (shortVideoUrl.value && shortVideoUrl.value.startsWith('blob:')) {
-      URL.revokeObjectURL(shortVideoUrl.value);
-    }
-    shortVideoUrl.value = URL.createObjectURL(file);
-    target.value = '';
-
-    // Visual frame moderation is shared by short videos, stories, and chat media.
-    isCheckingShortVideo.value = true;
-    try {
-      const appropriate = await moderateUserMedia(file, shortVideoCaption.value);
-      if (currentToken !== shortVideoModerationToken) return;
-      hasInappropriateShortVideo.value = !appropriate;
-    } catch {
-      if (currentToken === shortVideoModerationToken) {
-        shortVideoModerationError.value = t.value.mediaModerationUnavailable;
-      }
-    } finally {
-      if (currentToken === shortVideoModerationToken) {
-        isCheckingShortVideo.value = false;
-      }
-    }
-  }
+  const file = target.files?.[0];
+  target.value = '';
+  if (!file) return;
+  await shortVideoUploaderRef.value?.selectFile(file);
 }
 
 function clearShortVideoModal() {
   shortVideoModerationToken++;
+  shortVideoUploaderRef.value?.clearSelection?.();
   if (shortVideoUrl.value && shortVideoUrl.value.startsWith('blob:')) {
     URL.revokeObjectURL(shortVideoUrl.value);
   }
@@ -2713,6 +3690,9 @@ const isShortVideoMuted = ref(false);
 const shortVideoPlaybackError = ref(false);
 const shortVideoDeleteError = ref('');
 const shortVideoDeleteErrorVideoId = ref<string | null>(null);
+const shortVideoDeleteLoading = ref(false);
+const deletingShortVideoId = ref<string | null>(null);
+const deletedShortVideoIds = ref<Set<string>>(new Set());
 let shortVideoTouchStartY: number | null = null;
 let shortVideoLastWheelAt = 0;
 let pendingShortVideoDeleteId: string | null = null;
@@ -2781,6 +3761,11 @@ function navigateShortVideo(direction: -1 | 1) {
   shortVideoPlaybackError.value = false;
   activeShortVideoIndex.value = nextIndex;
   nextTick(() => {
+    // Smooth scroll with snap for TikTok-like experience
+    const videoElement = document.querySelector(`[data-short-video-index="${nextIndex}"]`);
+    if (videoElement) {
+      videoElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     shortVideoPlayerRef.value?.play().catch(() => {});
   });
 }
@@ -2825,23 +3810,10 @@ function onShortVideoPosterError(videoId: string) {
   brokenShortVideoPosterIds.value = new Set(brokenShortVideoPosterIds.value).add(videoId);
 }
 
-function requestDeleteShortVideo(shortVideoId: string) {
-  const target = shortVideos.value.find((video) => video.id === shortVideoId);
-  if (!target || target.clientId !== clientId.value) return;
-
-  shortVideoDeleteError.value = '';
-  shortVideoDeleteErrorVideoId.value = shortVideoId;
-  if (!socket || socket.readyState !== WebSocket.OPEN) {
-    shortVideoDeleteError.value = t.value.shortVideoDeleteOffline;
-    return;
-  }
-
-  if (pendingShortVideoDeleteTimer) clearTimeout(pendingShortVideoDeleteTimer);
-  pendingShortVideoDeleteTimer = null;
-  pendingShortVideoDeleteId = shortVideoId;
-  try {
-    socket.send(JSON.stringify({ action: 'delete_short_video', shortVideoId }));
-  } catch {
+function applyConfirmedShortVideoDeletion(shortVideoId: string) {
+  if (pendingShortVideoDeleteId === shortVideoId) {
+    if (pendingShortVideoDeleteTimer) clearTimeout(pendingShortVideoDeleteTimer);
+    pendingShortVideoDeleteTimer = null;
     pendingShortVideoDeleteId = null;
     shortVideoDeleteError.value = t.value.shortVideoDeleteOffline;
     return;
@@ -2864,7 +3836,6 @@ async function submitShortVideo() {
 
   isPublishingShortVideo.value = true;
   let finalVideoUrl = shortVideoUrl.value;
-  let finalThumbnailUrl: string | undefined;
 
   if (selectedShortVideoFile.value) {
     const fileToUpload = selectedShortVideoFile.value;
@@ -2896,7 +3867,7 @@ async function submitShortVideo() {
           setTimeout(() => { isUploadingShortVideo.value = false; shortVideoUploadProgress.value = 0; }, 400);
           try {
             const res = JSON.parse(xhr.responseText);
-            if (res.videoUrl) resolve({ videoUrl: res.videoUrl, thumbnailUrl: res.thumbnailUrl });
+            if (res.videoUrl) resolve(res.videoUrl);
             else reject(new Error('Invalid response'));
           } catch (e) { reject(e); }
         } else {
@@ -2914,13 +3885,12 @@ async function submitShortVideo() {
     });
 
     try {
-      const [{ videoUrl: uploadedUrl, thumbnailUrl: uploadedThumbnailUrl }] = await Promise.all([uploadPromise, moderationPromise]);
+      const [uploadedUrl] = await Promise.all([uploadPromise, moderationPromise]);
       if (hasInappropriateShortVideo.value || shortVideoModerationError.value) {
         isPublishingShortVideo.value = false;
         return;
       }
       finalVideoUrl = uploadedUrl;
-      finalThumbnailUrl = uploadedThumbnailUrl;
     } catch (err) {
       isUploadingShortVideo.value = false;
       isPublishingShortVideo.value = false;
@@ -2942,40 +3912,32 @@ async function submitShortVideo() {
       avatar: userAvatar.value || '',
     },
     videoUrl: finalVideoUrl,
-    ...(finalThumbnailUrl ? { thumbnailUrl: finalThumbnailUrl } : {}),
     caption: shortVideoCaption.value.trim(),
     fileName: shortVideoFileName.value,
   };
 
-  // النشر عبر WebSocket يصل المشتركين فورًا؛ والرجوع عبر HTTP يضمن وصول النشر
-  // عند عدم اتصال المقبس حتى يبقى الرفع عبر الخادم موثوقًا بلا سحابة.
-  let publishedViaSocket = false;
   if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(payload));
+  } else {
     try {
-      socket.send(JSON.stringify(payload));
-      publishedViaSocket = true;
-    } catch {
-      publishedViaSocket = false;
-    }
-  }
-  if (!publishedViaSocket) {
-    try {
-      const res = await fetch(uploadUrl('/api/short-videos'), {
+      const res = await fetch(apiUrl('/api/short-videos'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error(`publish failed: ${res.status}`);
-      const data = (await res.json()) as { success?: boolean; shortVideo?: any };
-      if (data?.success && data.shortVideo && !shortVideos.value.some((s) => s.id === data.shortVideo.id)) {
-        shortVideos.value.unshift(data.shortVideo);
+      const data = await res.json();
+      if (!res.ok && data?.code === 'INAPPROPRIATE_CONTENT') {
+        hasInappropriateShortVideo.value = true;
+        isPublishingShortVideo.value = false;
+        return;
       }
-    } catch {
-      deleteAlertMessage.value = t.value.videoUploadFailed;
-      deleteAlert.value = true;
-      isPublishingShortVideo.value = false;
-      setTimeout(() => { deleteAlert.value = false; }, 3500);
-      return;
+      if (data.success && data.shortVideo) {
+        if (!shortVideos.value.some(s => s.id === data.shortVideo.id)) {
+          shortVideos.value.unshift(data.shortVideo);
+        }
+      }
+    } catch (e) {
+      console.error(e);
     }
   }
 
@@ -3009,6 +3971,9 @@ function submitShortVideoComment(shortVideoId: string) {
 }
 
 function deleteShortVideoComment(shortVideoId: string, commentId: string) {
+  const targetVideo = shortVideos.value.find((v) => v.id === shortVideoId);
+  const targetComment = (targetVideo?.comments || []).find((c: any) => c.id === commentId);
+  if (!targetComment || targetComment.clientId !== clientId.value) return;
   const payload = {
     action: 'delete_short_video_comment',
     shortVideoId,
@@ -3020,6 +3985,7 @@ function deleteShortVideoComment(shortVideoId: string, commentId: string) {
 }
 
 function startEditShortVideoComment(c: any) {
+  if (!c || c.clientId !== clientId.value) return;
   editingShortVideoCommentId.value = c.id;
   editShortVideoCommentDraft.value = c.text;
 }
@@ -3127,6 +4093,7 @@ const modalImageUrl = ref<string | null>(null);
 const wsStatus = ref<'connecting' | 'connected' | 'disconnected'>('connecting');
 const onlineCount = ref<number>(1);
 let socket: WebSocket | null = null;
+let pendingSocketMessages: Array<{type: string, payload: any}> = [];
 let reconnectTimer: any = null;
 
 // ========================================================
@@ -3522,6 +4489,8 @@ function selectStoryFilter(filterId: string) {
 }
 
 async function submitStory() {
+  // منع النقر المزدوج: لا نشر قصتين/مكالمات متزامنة أثناء نشر جارٍ
+  if (isPublishingStory.value) return;
   if (containsInsultingLanguage(storyCaption.value)) return;
   if (isCheckingStoryContent.value || storyModerationError.value) return;
   if (hasInappropriateStoryVideo.value || hasInappropriateStoryImage.value) return;
@@ -3570,10 +4539,11 @@ async function submitStory() {
     filterStyle: filterStyleVal,
     createdAt: 'الآن',
     timestamp: Date.now(),
+    uploadState: 'pending',
   };
   isPublishingStory.value = true;
 
-  // 1. Instant Optimistic UI insert with strict deduplication
+  // 1. Instant Optimistic UI insert with strict deduplication (local blob URL for instant preview)
   const existingIdx = stories.value.findIndex((s) => s.id === storyId);
   if (existingIdx !== -1) {
     stories.value[existingIdx] = newStory;
@@ -3581,7 +4551,7 @@ async function submitStory() {
     stories.value.unshift(newStory);
   }
 
-  // Close modal and reset form
+  // Close modal and reset form immediately for responsive UX
   showCreateStoryModal.value = false;
   selectedStoryMediaType.value = 'none';
   storyMediaUrl.value = '';
@@ -3590,7 +4560,55 @@ async function submitStory() {
   selectedStoryImageFile.value = null;
   storyCaption.value = '';
 
-  // 2. Background HTTPS Upload & Real-time Sync
+  // 2. Fire-and-forget background upload + WebSocket broadcast
+  // This ensures other users receive the story INSTANTLY with a real HTTPS URL
+  finalizeStoryUpload({
+    storyId,
+    currentMediaUrl,
+    currentMediaType,
+    videoFile,
+    imageFile,
+    currentCaption,
+    filterIdVal,
+    filterStyleVal,
+    newStory,
+  });
+
+  deleteAlertMessage.value = t.value.storyPublishedSuccess;
+  deleteAlert.value = true;
+  setTimeout(() => { deleteAlert.value = false; }, 3000);
+}
+
+/**
+ * Background fire-and-forget function to:
+ * 1. Upload media to HTTPS (video/image)
+ * 2. Update local story with real HTTPS URL and uploadState: 'complete'
+ * 3. Broadcast via WebSocket to all other clients instantly
+ * 4. Persist via API
+ */
+async function finalizeStoryUpload(params: {
+  storyId: string;
+  currentMediaUrl: string;
+  currentMediaType: string;
+  videoFile: File | null;
+  imageFile: File | null;
+  currentCaption: string;
+  filterIdVal: string;
+  filterStyleVal: string;
+  newStory: Story;
+}) {
+  const {
+    storyId,
+    currentMediaUrl,
+    currentMediaType,
+    videoFile,
+    imageFile,
+    currentCaption,
+    filterIdVal,
+    filterStyleVal,
+    newStory,
+  } = params;
+
   try {
     let finalMediaUrl = currentMediaUrl;
     if (currentMediaType === 'video' && videoFile) {
@@ -3599,11 +4617,38 @@ async function submitStory() {
       finalMediaUrl = await uploadImageViaHttps(imageFile);
     }
 
-    const storyIndex = stories.value.findIndex((story) => story.id === storyId);
-    if (storyIndex !== -1) {
-      stories.value[storyIndex] = { ...stories.value[storyIndex], mediaUrl: finalMediaUrl };
+    // Update local story with real HTTPS URL and mark upload complete
+    const storyIdx = stories.value.findIndex((s) => s.id === storyId);
+    if (storyIdx !== -1) {
+      stories.value[storyIdx] = {
+        ...stories.value[storyIdx],
+        mediaUrl: finalMediaUrl,
+        uploadState: 'complete',
+      };
     }
 
+    // 3. Broadcast via WebSocket with the REAL HTTPS URL (instant for other users)
+    const wsPayload = {
+      id: storyId,
+      clientId: clientId.value,
+      author: newStory.author,
+      mediaType: newStory.mediaType,
+      mediaUrl: finalMediaUrl,
+      caption: currentCaption,
+      filterId: filterIdVal,
+      filterStyle: filterStyleVal,
+    };
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      try {
+        socket.send(JSON.stringify({ action: 'create_story', ...wsPayload }));
+      } catch (wsErr) {
+        console.warn('WebSocket send failed on create_story:', wsErr);
+      }
+    } else {
+      pendingSocketMessages.push({ type: 'create_story', payload: wsPayload });
+    }
+
+    // 4. API call for persistence (server stores and re-broadcasts as backup)
     const payload = {
       id: storyId,
       clientId: clientId.value,
@@ -3615,27 +4660,36 @@ async function submitStory() {
       filterStyle: filterStyleVal,
     };
 
-    try {
-      const res = await fetch(apiUrl('/api/stories'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error(`Story publish failed with status ${res.status}`);
-    } catch (error) {
-      if (!socket || socket.readyState !== WebSocket.OPEN) {
-        throw error;
-      }
-      socket.send(JSON.stringify({ action: 'create_story', ...payload }));
-    }
-    deleteAlertMessage.value = t.value.storyPublishedSuccess;
-    deleteAlert.value = true;
-    setTimeout(() => { deleteAlert.value = false; }, 3000);
+    const res = await fetch(apiUrl('/api/stories'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`Story publish failed with status ${res.status}`);
   } catch (err) {
-    stories.value = stories.value.filter((story) => story.id !== storyId);
+    // If upload/API failed, mark story as failed and remove from UI
+    const storyIdx = stories.value.findIndex((s) => s.id === storyId);
+    if (storyIdx !== -1) {
+      stories.value[storyIdx] = {
+        ...stories.value[storyIdx],
+        uploadState: 'failed',
+      };
+    }
+    // Remove failed story after brief delay to show error state
+    setTimeout(() => {
+      stories.value = stories.value.filter((story) => story.id !== storyId);
+    }, 3000);
+
     deleteAlertMessage.value = t.value.storyUploadFailed;
     deleteAlert.value = true;
     setTimeout(() => { deleteAlert.value = false; }, 4000);
+
+    // Notify other clients of failure
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      try {
+        socket.send(JSON.stringify({ action: 'create_story_failed', id: storyId }));
+      } catch {}
+    }
   } finally {
     if (currentMediaUrl.startsWith('blob:')) URL.revokeObjectURL(currentMediaUrl);
     isPublishingStory.value = false;
@@ -3644,13 +4698,15 @@ async function submitStory() {
 
 const storyVideoRef = ref<HTMLVideoElement | null>(null);
 const isStoryVideoBuffering = ref(false);
+const isStoryVideoMuted = ref(false);
 
 function stopStoryVideo() {
   isStoryVideoBuffering.value = false;
   if (storyVideoRef.value) {
     try {
       const video = storyVideoRef.value;
-      video.muted = true;
+      video.muted = false;
+      video.volume = 1;
       video.pause();
       video.currentTime = 0;
       video.removeAttribute('src');
@@ -3721,8 +4777,36 @@ function onStoryVideoCanPlay(e: Event) {
 function restoreVideoAudio(e: Event) {
   const video = e.target as HTMLVideoElement;
   if (!video) return;
-  video.muted = false;
-  video.volume = 1;
+  
+  const tryUnmute = async () => {
+    try {
+      video.muted = isStoryVideoMuted.value;
+      if (video.paused && activeStoryIndex.value !== null) {
+        await video.play();
+      }
+      if (!isStoryVideoMuted.value) {
+        video.muted = false;
+        video.volume = 1;
+      }
+    } catch {
+      // Autoplay policy fallback: mute initially if unmuted play fails without user interaction
+      video.muted = true;
+      isStoryVideoMuted.value = true;
+    }
+  };
+  
+  tryUnmute();
+}
+
+function toggleStoryVideoMute() {
+  isStoryVideoMuted.value = !isStoryVideoMuted.value;
+  if (storyVideoRef.value) {
+    storyVideoRef.value.muted = isStoryVideoMuted.value;
+    if (!isStoryVideoMuted.value) {
+      storyVideoRef.value.volume = 1;
+      storyVideoRef.value.play().catch(() => {});
+    }
+  }
 }
 
 function startStoryTimer() {
@@ -3775,16 +4859,35 @@ async function connectWebSocket() {
     return;
   }
 
+  if (
+    (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+    (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+  ) {
+    wsStatus.value = 'disconnected';
+    clearTimeout(reconnectTimer);
+    return;
+  }
+
   wsStatus.value = 'connecting';
 
+  // Health check — only used as a hint; failure does NOT block the WebSocket attempt.
+  // This avoids freezing the connection when the server is waking up (e.g. Render cold start).
   try {
-    const healthRes = await fetch(apiUrl('/api/health'));
-    const contentType = healthRes.headers.get('content-type') || '';
-    if (!healthRes.ok || !contentType.includes('application/json')) {
-      wsStatus.value = 'disconnected';
-      return;
+    const healthController = new AbortController();
+    const healthTimeout = setTimeout(() => healthController.abort(), 5000);
+    try {
+      await fetch(apiUrl('/api/health'), { signal: healthController.signal });
+    } finally {
+      clearTimeout(healthTimeout);
     }
   } catch {
+    // Server unreachable — still attempt WebSocket; onclose will trigger retry.
+  }
+
+  if (
+    (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+    (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+  ) {
     wsStatus.value = 'disconnected';
     return;
   }
@@ -3797,6 +4900,9 @@ async function connectWebSocket() {
     socket.onopen = () => {
       wsStatus.value = 'connected';
       registerUserOnSocket();
+      // Send any pending messages that were queued while disconnected
+      pendingSocketMessages.forEach(msg => socket?.send(JSON.stringify(msg)));
+      pendingSocketMessages = [];
       fetchPosts();
       fetchStories();
     };
@@ -3818,18 +4924,43 @@ async function connectWebSocket() {
         shortVideoDeleteErrorVideoId.value = pendingShortVideoDeleteId;
         pendingShortVideoDeleteId = null;
         pendingShortVideoDeleteTimer = null;
+        shortVideoDeleteLoading.value = false;
       }
       clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(connectWebSocket, 2000);
+      if (
+        (typeof navigator === 'undefined' || navigator.onLine !== false) &&
+        (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+      ) {
+        reconnectTimer = setTimeout(connectWebSocket, 2000);
+      }
     };
 
     socket.onerror = () => {
       wsStatus.value = 'disconnected';
     };
-  } catch (err) {
+  } catch {
     wsStatus.value = 'disconnected';
     clearTimeout(reconnectTimer);
-    reconnectTimer = setTimeout(connectWebSocket, 3000);
+    if (
+      (typeof navigator === 'undefined' || navigator.onLine !== false) &&
+      (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+    ) {
+      reconnectTimer = setTimeout(connectWebSocket, 3000);
+    }
+  }
+}
+
+function handleNetworkOnline() {
+  clearTimeout(reconnectTimer);
+  connectWebSocket();
+}
+
+function handleVisibilityChange() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    if (!socket || (socket.readyState !== WebSocket.OPEN && socket.readyState !== WebSocket.CONNECTING)) {
+      clearTimeout(reconnectTimer);
+      connectWebSocket();
+    }
   }
 }
 
@@ -3865,6 +4996,329 @@ const isSendingChatText = ref(false);
 const processingSealedEnvelopeIds = new Set<string>();
 const unreadCounts = reactive<Record<string, number>>({});
 const isUploadingChatMedia = ref(false);
+
+// Emoji Picker State
+const showEmojiPicker = ref(false);
+const emojiSearchQuery = ref('');
+const activeEmojiCategory = ref('smileys');
+
+// Private Notes State (My Notes - Visible only to current user)
+interface PrivateNote {
+  id: string;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+  // Pinned note fields
+  pinned?: boolean;
+  autoExpireAt?: number;
+  duration?: 'day' | 'week' | 'permanent';
+}
+const showNotesPanel = ref(false);
+const noteDraft = ref('');
+const editingNoteId = ref<string | null>(null);
+const myNotes = ref<PrivateNote[]>([]);
+
+// Pinned Note UI State
+const showPinnedNoteBanner = ref(true);
+const isEditingPinnedNote = ref(false);
+const pinnedNoteDraft = ref('');
+const showPinOptions = ref(false);
+
+// Load private notes from localStorage on init
+function loadPrivateNotes() {
+  try {
+    const stored = localStorage.getItem('magma-private-notes-v1');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      // Migration: add default fields to old notes
+      myNotes.value = parsed.map((note: any) => ({
+        ...note,
+        pinned: note.pinned ?? false,
+        autoExpireAt: note.autoExpireAt ?? undefined,
+        duration: note.duration ?? 'permanent',
+      }));
+      cleanupExpiredPinnedNotes();
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+loadPrivateNotes();
+
+function persistPrivateNotes() {
+  try {
+    localStorage.setItem('magma-private-notes-v1', JSON.stringify(myNotes.value));
+  } catch (e) {
+    // ignore
+  }
+}
+
+// Cleanup expired pinned notes
+function cleanupExpiredPinnedNotes() {
+  const now = Date.now();
+  let changed = false;
+  myNotes.value.forEach(note => {
+    if (note.pinned && note.autoExpireAt && note.autoExpireAt <= now) {
+      note.pinned = false;
+      note.autoExpireAt = undefined;
+      note.duration = 'permanent';
+      changed = true;
+    }
+  });
+  if (changed) persistPrivateNotes();
+}
+
+// Compute active pinned note (non-expired)
+const activePinnedNote = computed(() => {
+  const now = Date.now();
+  return myNotes.value.find(n => n.pinned && (!n.autoExpireAt || n.autoExpireAt > now));
+});
+
+// Format time remaining for pinned note
+function formatTimeRemaining(expireAt: number): string {
+  const diff = expireAt - Date.now();
+  if (diff <= 0) return 'منتهية';
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (hours > 0) return `${hours} ساعة ${minutes} دقيقة`;
+  return `${minutes} دقيقة`;
+}
+
+// Calculate auto expire timestamp based on duration
+function calculateAutoExpireAt(duration: 'day' | 'week' | 'permanent'): number | undefined {
+  if (duration === 'permanent') return undefined;
+  const now = new Date();
+  if (duration === 'day') {
+    // End of today 23:59:59
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime();
+  }
+  if (duration === 'week') {
+    // End of this week (Sunday) 23:59:59
+    const dayOfWeek = now.getDay(); // 0 = Sunday
+    const daysUntilSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
+    const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilSunday, 23, 59, 59);
+    return sunday.getTime();
+  }
+  return undefined;
+}
+
+function addPrivateNote() {
+  const text = noteDraft.value.trim();
+  if (!text) return;
+  const now = Date.now();
+  myNotes.value.unshift({
+    id: `note-${now}-${Math.random().toString(36).slice(2, 8)}`,
+    text,
+    createdAt: now,
+    updatedAt: now,
+    pinned: false,
+    duration: 'permanent',
+  });
+  persistPrivateNotes();
+  noteDraft.value = '';
+  showNotesPanel.value = false;
+}
+
+function startEditPrivateNote(note: PrivateNote) {
+  noteDraft.value = note.text;
+  editingNoteId.value = note.id;
+  showNotesPanel.value = true;
+}
+
+function savePrivateNoteEdit() {
+  const text = noteDraft.value.trim();
+  if (!text || !editingNoteId.value) return;
+  const idx = myNotes.value.findIndex(n => n.id === editingNoteId.value);
+  if (idx !== -1) {
+    myNotes.value[idx].text = text;
+    myNotes.value[idx].updatedAt = Date.now();
+    persistPrivateNotes();
+  }
+  noteDraft.value = '';
+  editingNoteId.value = null;
+  showNotesPanel.value = false;
+}
+
+function deletePrivateNote(id: string) {
+  if (!confirm('حذف هذه الملاحظة نهائياً؟')) return;
+  myNotes.value = myNotes.value.filter(n => n.id !== id);
+  persistPrivateNotes();
+}
+
+function cancelPrivateNoteEdit() {
+  noteDraft.value = '';
+  editingNoteId.value = null;
+}
+
+// ===== Pinned Note Functions =====
+
+function pinNote(note: PrivateNote, duration: 'day' | 'week' | 'permanent' = 'permanent') {
+  // Unpin any other note first
+  myNotes.value.forEach(n => {
+    if (n.pinned) {
+      n.pinned = false;
+      n.autoExpireAt = undefined;
+      n.duration = 'permanent';
+    }
+  });
+  note.pinned = true;
+  note.duration = duration;
+  note.autoExpireAt = calculateAutoExpireAt(duration);
+  note.updatedAt = Date.now();
+  persistPrivateNotes();
+  showPinOptions.value = false;
+}
+
+function unpinNote(note: PrivateNote) {
+  note.pinned = false;
+  note.autoExpireAt = undefined;
+  note.duration = 'permanent';
+  note.updatedAt = Date.now();
+  persistPrivateNotes();
+  showPinOptions.value = false;
+}
+
+function startEditPinnedNote() {
+  if (!activePinnedNote.value) return;
+  pinnedNoteDraft.value = activePinnedNote.value.text;
+  isEditingPinnedNote.value = true;
+  showPinOptions.value = false;
+  // Focus the input next tick
+  nextTick(() => {
+    (document.querySelector('.pinned-note-edit-input') as HTMLInputElement)?.focus();
+  });
+}
+
+function savePinnedNoteEdit() {
+  const text = pinnedNoteDraft.value.trim();
+  if (!text || !activePinnedNote.value) return;
+  const note = activePinnedNote.value;
+  note.text = text;
+  note.updatedAt = Date.now();
+  persistPrivateNotes();
+  isEditingPinnedNote.value = false;
+  pinnedNoteDraft.value = '';
+}
+
+function cancelPinnedNoteEdit() {
+  isEditingPinnedNote.value = false;
+  pinnedNoteDraft.value = '';
+}
+
+function dismissPinnedBanner() {
+  showPinnedNoteBanner.value = false;
+  // Auto-show again after 1 hour if there's still a pinned note
+  setTimeout(() => {
+    if (activePinnedNote.value) showPinnedNoteBanner.value = true;
+  }, 60 * 60 * 1000);
+}
+
+function deletePinnedNote() {
+  if (!activePinnedNote.value) return;
+  if (!confirm('حذف الملاحظة المثبتة نهائياً؟')) return;
+  const id = activePinnedNote.value.id;
+  myNotes.value = myNotes.value.filter(n => n.id !== id);
+  persistPrivateNotes();
+  showPinOptions.value = false;
+}
+const emojiCategories = [
+  {
+    key: 'smileys',
+    label: '😀 الوجوه والمشاعر',
+    emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '🥲', '☺️', '😊', '😇', '🙂', '🙃', '😉', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔', '🫡', '🤐', '🤨', '😐', '😑', '😶', '🫥', '😏', '😒', '🙄', '😬', '🤥', '😌', '😔', '😪', '🤤', '😴', '🥱', '😷', '🤒', '🤕', '🤢', '🤮', '🥵', '🥶', '🥴', '😵', '🤯', '🥳', '😎', '🤓', '🧐', '😕', '🫤', '😟', '🙁', '☹️', '😮', '😯', '😲', '😳', '🥺', '😦', '😧', '😨', '😰', '😥', '😢', '😭', '😱', '😖', '😣', '😞', '😓', '😩', '😫', '😤', '😡', '😠', '🤬', '👿', '💀', '☠️', '👻', '👽', '🤖', '💩']
+  },
+  {
+    key: 'hearts',
+    label: '❤️ القلوب والحب',
+    emojis: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '🩷', '🩵', '🩶', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '♥️', '💌', '💋', '🫶']
+  },
+  {
+    key: 'hands',
+    label: '👋 الأيدي والإشارات',
+    emojis: ['👋', '🤚', '🖐️', '✋', '🖖', '🫱', '🫲', '🫳', '🫴', '👌', '🤌', '🤏', '✌️', '🤞', '🫰', '🤟', '🤘', '🤙', '👈', '👉', '👆', '👇', '☝️', '🫵', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💅', '💪', '🦾', '🖕', '🫱‍🫲']
+  },
+  {
+    key: 'people',
+    label: '🧑 الأشخاص والعائلة',
+    emojis: ['👶', '🧒', '👦', '👧', '🧑', '👨', '👩', '🧓', '👴', '👵', '👮', '🕵️', '💂', '🥷', '👷', '🤴', '👸', '👳', '🧕', '👮‍♀️', '👮‍♂️', '👨‍⚕️', '👩‍⚕️', '👨‍🎓', '👩‍🎓', '👨‍🏫', '👩‍🏫', '👨‍💻', '👩‍💻', '👨‍🔧', '👩‍🔧', '👨‍🚀', '👩‍🚀', '👰', '🤵', '👩‍❤️‍👨', '👨‍👩‍👧', '👨‍👩‍👦', '👨‍👩‍👧‍👦']
+  },
+  {
+    key: 'animals',
+    label: '🐶 الحيوانات',
+    emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🙈', '🙉', '🙊', '🐒', '🦍', '🦧', '🐔', '🐧', '🐦', '🐤', '🐣', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🪱', '🦋', '🐌', '🐞', '🐜', '🪰', '🪲', '🕷️', '🦂', '🐢', '🐍', '🦎', '🐙', '🦑', '🦀', '🦞', '🐠', '🐟', '🐬', '🦈', '🐳', '🐊', '🐘', '🦒', '🦓', '🦍', '🦛', '🦏', '🐪', '🐫', '🦘', '🐄', '🐎', '🐑', '🐐', '🦌', '🐕', '🐈', '🐓', '🦃', '🦚', '🦜', '🦢', '🦩', '🕊️']
+  },
+  {
+    key: 'nature',
+    label: '🌳 الطبيعة والنباتات',
+    emojis: ['🌱', '🌿', '☘️', '🍀', '🎍', '🪴', '🎋', '🍃', '🍂', '🍁', '🌾', '🌵', '🌲', '🌳', '🌴', '🌸', '🌺', '🌻', '🌹', '🥀', '🌷', '💐', '🌼', '🪻', '🌞', '🌝', '🌛', '🌜', '🌚', '🌕', '🌙', '⭐', '🌟', '✨', '⚡', '☄️', '💥', '🔥', '🌪️', '🌈', '☀️', '🌤️', '⛅', '🌥️', '☁️', '🌦️', '🌧️', '⛈️', '🌩️', '🌨️', '❄️', '☃️', '⛄', '🌬️', '💨', '💧', '💦', '🌊']
+  },
+  {
+    key: 'food',
+    label: '🍎 الطعام والفواكه',
+    emojis: ['🍏', '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🫒', '🥑', '🍆', '🥔', '🥕', '🌽', '🌶️', '🫑', '🥒', '🥬', '🥦', '🧄', '🧅', '🍄', '🥜', '🫘', '🌰', '🍞', '🥐', '🥖', '🥨', '🥯', '🥞', '🧇', '🧀', '🍖', '🍗', '🥩', '🥓', '🍔', '🍟', '🍕', '🌭', '🥪', '🌮', '🌯', '🫔', '🥙', '🧆', '🥚', '🍳', '🥘', '🍲', '🥣', '🥗', '🍿', '🧈', '🧂', '🍝', '🍜', '🍛', '🍣', '🍱', '🥟', '🍤', '🍙', '🍚', '🍘', '🍥', '🥮', '🍢', '🍡', '🍧', '🍨', '🍦', '🥧', '🧁', '🎂', '🍰', '🍮', '🍭', '🍬', '🍫', '🍩', '🍪']
+  },
+  {
+    key: 'drink',
+    label: '☕ المشروبات',
+    emojis: ['☕', '🍵', '🧃', '🥤', '🧋', '🧉', '🍼', '🥛', '🫖', '🍶', '🍺', '🍻', '🥂', '🍷', '🥃', '🍸', '🍹', '🍾']
+  },
+  {
+    key: 'travel',
+    label: '🚗 السيارات والسفر',
+    emojis: ['🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🛵', '🏍️', '🚲', '🛴', '🛹', '🚂', '🚆', '🚄', '🚇', '🚊', '🚉', '✈️', '🛫', '🛬', '🛩️', '🚁', '🚀', '🛸', '🚢', '⛵', '🚤', '🛥️', '🛳️', '⛴️', '🚦', '🚥', '🗺️', '🧭', '🏕️', '🏖️', '🏝️', '🏜️', '🏔️', '⛰️', '🌋', '🏟️', '🏛️', '🏰', '🏠', '🏡', '🏢', '🏬', '🏥', '🏫', '🏭', '🕌', '🕋', '⛪', '🛕', '🗼', '🗽', '🌉', '🌃', '🌆', '🌇']
+  },
+  {
+    key: 'sports',
+    label: '⚽ الرياضة والألعاب',
+    emojis: ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🥅', '⛳', '🏹', '🎣', '🤿', '🥊', '🥋', '🎽', '🛷', '⛸️', '🥌', '🎿', '⛷️', '🏂', '🏋️', '🤼', '🤸', '⛹️', '🤺', '🏇', '🏄', '🏊', '🚴', '🚵', '🧗', '🏆', '🥇', '🥈', '🥉', '🏅', '🎖️', '🎮', '🕹️', '🎲', '♟️', '🧩', '🧸', '🎯', '🎳', '🎰', '🪀', '🪁']
+  },
+  {
+    key: 'music',
+    label: '🎵 الموسيقى والفن',
+    emojis: ['🎵', '🎶', '🎼', '🎤', '🎧', '🎹', '🥁', '🪘', '🪇', '🎷', '🎺', '🎸', '🪕', '🎻', '🪗', '🎨', '🖌️', '🖍️', '🖼️', '🎭', '🎬', '🎥', '📸', '📷', '🎞️']
+  },
+  {
+    key: 'tech',
+    label: '💻 التكنولوجيا والأجهزة',
+    emojis: ['📱', '📲', '💻', '🖥️', '🖨️', '⌨️', '🖱️', '🖲️', '💽', '💾', '💿', '📀', '📞', '☎️', '📺', '📻', '🎙️', '🎚️', '🎛️', '🧭', '⏱️', '⏰', '⌚', '🔋', '🪫', '🔌', '💡', '🔦', '🕯️', '🧯', '🛠️', '🔧', '🔨', '⚙️', '🧰', '🪛', '🔩', '⚒️', '🖇️', '📡', '🛰️']
+  },
+  {
+    key: 'objects',
+    label: '🎁 الأشياء والهدايا',
+    emojis: ['🎁', '🎀', '🎊', '🎉', '🎈', '🎂', '🪅', '🎄', '🎃', '🎆', '🎇', '✨', '🪄', '🧿', '💎', '💍', '👑', '🕶️', '👓', '👜', '🎒', '🧳', '👟', '👞', '👠', '👑', '🧥', '👕', '👖', '🧤', '🧣', '🧦', '☂️', '🌂']
+  },
+  {
+    key: 'books',
+    label: '📚 الدراسة والعمل',
+    emojis: ['📚', '📖', '📕', '📗', '📘', '📙', '📔', '📒', '📃', '📜', '📄', '📰', '🗞️', '📑', '🔖', '🏷️', '✏️', '✒️', '🖊️', '🖋️', '📝', '📌', '📍', '📎', '🗂️', '📁', '📂', '🗃️', '📅', '📆', '🗓️', '📇', '📈', '📉', '📊', '📋', '📏', '📐', '🔍', '🔎', '💼', '🗄️', '🗑️']
+  },
+  {
+    key: 'symbols',
+    label: '✅ الرموز والعلامات',
+    emojis: ['❤️', '❌', '❎', '✅', '✔️', '☑️', '➕', '➖', '➗', '✖️', '♾️', '💯', '❗', '❓', '‼️', '⁉️', '⚠️', '🚫', '⛔', '🔞', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '🟤', '🔶', '🔷', '🔸', '🔹', '🔺', '🔻', '🔘', '🔳', '🔲', '⭐', '🌟', '💫', '✨']
+  }
+];
+
+const filteredEmojis = computed(() => {
+  const query = emojiSearchQuery.value.trim();
+  if (query) {
+    const allEmojis = emojiCategories.flatMap(c => c.emojis);
+    return allEmojis.filter(e => e.includes(query));
+  }
+  const currentCat = emojiCategories.find(c => c.key === activeEmojiCategory.value);
+  return currentCat ? currentCat.emojis : emojiCategories[0].emojis;
+});
+
+function insertEmoji(emoji: string) {
+  if (showNotesPanel.value) {
+    noteDraft.value += emoji;
+  } else {
+    chatMessageDraft.value += emoji;
+  }
+}
+
+// Local Heart Reactions (visible only to current user, not sent to server/other party)
+const localHeartReactions = ref<Set<string>>(new Set());
 const chatUploadingMediaType = ref<'image' | 'video'>('image');
 const chatUploadProgress = ref(0);
 const chatMessagesContainerRef = ref<HTMLElement | null>(null);
@@ -4147,7 +5601,35 @@ async function registerUserOnSocket() {
   }
 }
 
+function detectMyLocation() {
+  locationHint.value = '';
+  if (!('geolocation' in navigator)) {
+    locationHint.value = t.value.locationUnsupported;
+    return;
+  }
+  if (!window.isSecureContext) {
+    locationHint.value = t.value.locationSecureNote;
+    return;
+  }
+  detectingLocation.value = true;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      detectingLocation.value = false;
+      userLocation.value = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+    },
+    () => {
+      detectingLocation.value = false;
+      locationHint.value = t.value.locationDenied;
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+  );
+}
+
 function saveProfileAndClose() {
+  try {
+    if (userLocation.value.trim()) window.localStorage.setItem('magma-user-location', userLocation.value.trim());
+    else window.localStorage.removeItem('magma-user-location');
+  } catch { /* private mode: location simply stays in memory for this session */ }
   showProfileModal.value = false;
   registerUserOnSocket();
 }
@@ -4683,6 +6165,8 @@ async function handleChatVideoUpload(e: Event) {
   const localPreviewUrl = URL.createObjectURL(file);
   decryptedMediaUrls.add(localPreviewUrl);
   const now = new Date();
+  
+  // 1. Instant Optimistic UI - show message immediately in sender's UI with local blob URL
   chatMessages.value.push({
     id: msgId,
     conversationId: [clientId.value, targetRecipientId].sort().join('--'),
@@ -4700,13 +6184,17 @@ async function handleChatVideoUpload(e: Event) {
     lockdownEnforced: lockdownMode.value,
     createdAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     timestamp: Date.now(),
+    _pendingUpload: true,
   });
   scrollChatToBottom();
 
+  // 2. Background HTTPS Upload + E2EE encryption
   try {
     const engine = await loadMagmaE2EE();
     const encrypted = await engine.encryptMediaFile(file, lockdownMode.value);
     const encryptedUrl = await uploadEncryptedBlobViaHttps(encrypted.encryptedBlob);
+    
+    // 3. Dispatch the complete sealed E2EE media message to recipient after upload completes
     await dispatchChatMessage(
       '',
       'video',
@@ -4723,9 +6211,16 @@ async function handleChatVideoUpload(e: Event) {
       targetRecipientId,
       msgId
     );
+    
+    // Update local optimistic message state after successful dispatch
+    const localIdx = chatMessages.value.findIndex((m) => m.id === msgId);
+    if (localIdx !== -1) {
+      chatMessages.value[localIdx]._pendingUpload = false;
+    }
   } catch (err) {
     console.error('E2EE HTTPS video upload error:', err);
     chatSecurityError.value = err instanceof Error ? err.message : t.value.chatMutationFailed;
+    // Remove the optimistic message on failure
     chatMessages.value = chatMessages.value.filter((m) => m.id !== msgId);
     URL.revokeObjectURL(localPreviewUrl);
     decryptedMediaUrls.delete(localPreviewUrl);
@@ -4753,6 +6248,8 @@ async function handleChatImageUpload(e: Event) {
   const localPreviewUrl = URL.createObjectURL(file);
   decryptedMediaUrls.add(localPreviewUrl);
   const now = new Date();
+  
+  // 1. Instant Optimistic UI - show message immediately in sender's UI with local blob URL
   chatMessages.value.push({
     id: msgId,
     conversationId: [clientId.value, targetRecipientId].sort().join('--'),
@@ -4770,13 +6267,17 @@ async function handleChatImageUpload(e: Event) {
     lockdownEnforced: lockdownMode.value,
     createdAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     timestamp: Date.now(),
+    _pendingUpload: true,
   });
   scrollChatToBottom();
 
+  // 2. Background HTTPS Upload + E2EE encryption
   try {
     const engine = await loadMagmaE2EE();
     const encrypted = await engine.encryptMediaFile(file, lockdownMode.value);
     const encryptedUrl = await uploadEncryptedBlobViaHttps(encrypted.encryptedBlob);
+    
+    // 3. Dispatch the complete sealed E2EE media message to recipient after upload completes
     await dispatchChatMessage(
       '',
       'image',
@@ -4793,12 +6294,13 @@ async function handleChatImageUpload(e: Event) {
       targetRecipientId,
       msgId
     );
+    
+    // Update local optimistic message state after successful dispatch
+    const localIdx = chatMessages.value.findIndex((m) => m.id === msgId);
+    if (localIdx !== -1) {
+      chatMessages.value[localIdx]._pendingUpload = false;
+    }
   } catch (err) {
-    console.error('E2EE HTTPS image upload error:', err);
-    chatSecurityError.value = err instanceof Error ? err.message : t.value.chatMutationFailed;
-    chatMessages.value = chatMessages.value.filter((m) => m.id !== msgId);
-    URL.revokeObjectURL(localPreviewUrl);
-    decryptedMediaUrls.delete(localPreviewUrl);
   }
 }
 
@@ -5012,18 +6514,15 @@ function handleSocketEvent(data: any) {
       break;
 
     case 'short_video_deleted':
+      if (data.shortVideoId) applyConfirmedShortVideoDeletion(data.shortVideoId);
+      break;
+
+    case 'short_video_like_updated':
       if (data.shortVideoId) {
-        if (pendingShortVideoDeleteId === data.shortVideoId) {
-          if (pendingShortVideoDeleteTimer) clearTimeout(pendingShortVideoDeleteTimer);
-          pendingShortVideoDeleteTimer = null;
-          pendingShortVideoDeleteId = null;
-          shortVideoDeleteError.value = '';
-          shortVideoDeleteErrorVideoId.value = null;
-        }
-        if (activeShortVideoIndex.value !== null && shortVideos.value[activeShortVideoIndex.value]?.id === data.shortVideoId) {
-          closeShortVideoViewer();
-        }
-        shortVideos.value = shortVideos.value.filter((s) => s.id !== data.shortVideoId);
+        const likedVideo = shortVideos.value.find((s) => s.id === data.shortVideoId);
+        if (likedVideo) likedVideo.isLikedByCurrentUser = !!data.isLikedByCurrentUser;
+        const reelIdx = reelsFeedVideos.value.findIndex((v) => v.id === data.shortVideoId);
+        if (reelIdx !== -1) reelsFeedVideos.value[reelIdx] = { ...reelsFeedVideos.value[reelIdx], isLikedByCurrentUser: !!data.isLikedByCurrentUser, isLiked: !!data.isLikedByCurrentUser };
       }
       break;
 
@@ -5034,6 +6533,8 @@ function handleSocketEvent(data: any) {
         shortVideoDeleteErrorVideoId.value = data.shortVideoId || pendingShortVideoDeleteId;
         pendingShortVideoDeleteTimer = null;
         pendingShortVideoDeleteId = null;
+        deletingShortVideoId.value = null;
+        shortVideoDeleteLoading.value = false;
       }
       break;
 
@@ -5050,14 +6551,18 @@ function handleSocketEvent(data: any) {
 
     case 'story_created':
       if (data.story) {
+        const storyCutoff = Date.now() - 24 * 60 * 60 * 1000;
+        if (data.story.timestamp <= storyCutoff) break;
         const index = stories.value.findIndex((s) => s.id === data.story.id);
         if (index !== -1) {
           const existing = stories.value[index];
           // Preserve local blob URL during current session so active 4K playback never stalls/restarts
           const preservedUrl = existing.mediaUrl?.startsWith('blob:') ? existing.mediaUrl : data.story.mediaUrl;
-          stories.value[index] = { ...data.story, mediaUrl: preservedUrl };
+          // Merge server story with local: keep uploadState as 'complete' since server confirmed
+          stories.value[index] = { ...data.story, mediaUrl: preservedUrl, uploadState: 'complete' };
         } else {
-          stories.value.unshift(data.story);
+          // New story from another user — mark as complete since it came from server
+          stories.value.unshift({ ...data.story, uploadState: 'complete' });
         }
       }
       break;
@@ -5521,7 +7026,8 @@ async function fetchStories() {
     if (res.ok && contentType.includes('application/json')) {
       const data = await res.json();
       if (Array.isArray(data.stories)) {
-        stories.value = data.stories;
+        const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+        stories.value = data.stories.filter((s: { timestamp: number }) => s.timestamp > cutoff);
       }
     }
   } catch (e) {
@@ -5541,6 +7047,8 @@ onMounted(() => {
   fetchStories();
   fetchShortVideos();
   window.addEventListener('keydown', handleKeydown);
+  window.addEventListener('online', handleNetworkOnline);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 });
 
 onUnmounted(() => {
@@ -5552,6 +7060,8 @@ onUnmounted(() => {
     socket.close();
   }
   window.removeEventListener('keydown', handleKeydown);
+  window.removeEventListener('online', handleNetworkOnline);
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
 });
 
 </script>
@@ -5567,5 +7077,38 @@ onUnmounted(() => {
 .slide-fade-leave-to {
   transform: translateY(-8px);
   opacity: 0;
+}
+
+.scale-fade-enter-active,
+.scale-fade-leave-active {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.scale-fade-enter-from,
+.scale-fade-leave-to {
+  transform: scale(0.5);
+  opacity: 0;
+}
+
+/* Custom scrollbar for notes panel */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #3b3b4f;
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #52526b;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 </style>
