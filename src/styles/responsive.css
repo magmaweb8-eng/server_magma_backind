@@ -1,0 +1,136 @@
+/* ==========================================================================
+   MAGMA Responsive UI/UX Tokens & Foundation System (@src/styles/responsive.css)
+   Cross-Platform, Cross-Browser, Cross-OS (Android, iOS, Windows, macOS, Linux)
+   ========================================================================== */
+
+:root {
+  /* Dynamic Viewport & Safe Area Fallbacks */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+
+  /* Fluid Typography Tokens (Mobile to Desktop) */
+  --font-size-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --font-size-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+  --font-size-base: clamp(1rem, 0.95rem + 0.4vw, 1.125rem);
+  --font-size-lg: clamp(1.125rem, 1.05rem + 0.5vw, 1.35rem);
+  --font-size-xl: clamp(1.35rem, 1.2rem + 0.8vw, 1.75rem);
+  --font-size-2xl: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem);
+
+  /* Icon Standard Dimensions & Alignment */
+  --icon-size-sm: 1.125rem;
+  --icon-size-md: 1.35rem;
+  --icon-size-lg: 1.75rem;
+  --icon-gap-default: 0.45rem;
+
+  /* Touch Target Minimum Dimensions (Cross-OS accessibility) */
+  --touch-target-min: 44px;
+
+  /* Component Elevation & Border Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-full: 9999px;
+}
+
+/* 1. Reset & Global Layout Stability */
+html {
+  box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
+body, #root {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 2. Standardized Icon Wrapper Utility */
+.icon-wrapper,
+.app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--icon-gap-default);
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* Prevent icon deformation */
+.icon-wrapper svg,
+.app-icon svg {
+  flex-shrink: 0;
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+/* 3. RTL Logical Properties & Directionality Support */
+[dir="rtl"] {
+  text-align: right;
+}
+
+[dir="ltr"] {
+  text-align: left;
+}
+
+.responsive-padding {
+  padding-inline-start: max(1rem, var(--sal));
+  padding-inline-end: max(1rem, var(--sar));
+  padding-block-start: max(0.5rem, var(--sat));
+  padding-block-end: max(0.5rem, var(--sab));
+}
+
+.responsive-margin-start {
+  margin-inline-start: 0.75rem;
+}
+
+.responsive-margin-end {
+  margin-inline-end: 0.75rem;
+}
+
+/* 4. Text Wrapping & Button Label Protection */
+.btn-nowrap,
+.toolbar-item-nowrap {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+/* 5. Fluid Responsive Grid Systems */
+.responsive-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.5rem);
+  width: 100%;
+}
+
+/* 6. Aspect Ratio Preserving Containers */
+.responsive-aspect-video {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  object-fit: cover;
+}
+
+.responsive-aspect-vertical {
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  object-fit: cover;
+}
+
+.responsive-aspect-square {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  object-fit: cover;
+}

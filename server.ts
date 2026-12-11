@@ -169,12 +169,7 @@ function safeThumbnailUrl(body: Partial<PublicShortVideo>): string | undefined {
   if (!raw) return undefined;
   const videoUrl = typeof body.videoUrl === 'string' ? body.videoUrl.trim() : '';
   if (raw.startsWith('data:')) return raw;
-<<<<<<< Updated upstream
-  // رابط خارجي لم يتحقق منه أحد — يُحذف حتى لا يطلب المتصفح صورة قديمة مكسورة (404)
-  if (/^https?:\/\//i.test(raw)) return undefined;
-=======
   if (/^https?:\/\//i.test(raw)) return raw;
->>>>>>> Stashed changes
   if (raw.startsWith('/uploads/videos/')) {
     // فيديو سحابي مباشر لا يملك ملف غلاف على قرص الخادم
     if (/^https?:\/\//i.test(videoUrl)) return undefined;
@@ -1563,11 +1558,7 @@ function transcodeVideoToMp4(inputPath: string): Promise<string> {
 }
 // صورة مصغّرة تلقائية: إطار من الفيديو بعرض 720 كحد أقصى، تُحفظ على القرص وتُعاد كرابط
 // لا يُعاد رابط إلا بعد التأكد أن الملف كُتب على القرص فعلًا حتى لا يُخزَّن رابط 404.
-<<<<<<< Updated upstream
 // الفيديو القصير (أقل من ثانية) يُلتقط من بدايته بمحاولة إضافية عند `-ss 0` وبدون قصّ.
-=======
-// الفيديو القصير (أقل من ثانية) يُلتقط من بدايته بمحاولة ثانية عند `-ss 0`.
->>>>>>> Stashed changes
 function generateVideoThumbnail(videoPath: string): Promise<string | null> {
   if (!ffmpegPath) return Promise.resolve(null);
   const outputPath = videoPath.replace(/\.[^.]+$/, '') + '-thumb.jpg';

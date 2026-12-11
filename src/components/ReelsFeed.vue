@@ -437,14 +437,20 @@ defineExpose({ scrollToIndex, loadNextPage, activeIndex });
   font-weight: 700;
 }
 @media (max-width: 767px) {
-  .reel-placeholder { width: 100vw; height: 100dvh; min-height: 100dvh; }
+  .reel-placeholder {
+    width: 100%;
+    max-width: 100%;
+    height: 82dvh;
+    min-height: 75dvh;
+    max-height: 88dvh;
+  }
 }
 @media (min-width: 768px) {
   .reel-placeholder {
-    width: min(100%, calc(100dvh * 9 / 16));
-    height: auto;
+    width: min(100%, calc(85dvh * 9 / 16));
+    height: 82dvh;
     aspect-ratio: 9 / 16;
-    max-height: 100dvh;
+    max-height: 88dvh;
     margin-inline: auto;
   }
 }

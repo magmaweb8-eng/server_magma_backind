@@ -406,17 +406,23 @@ onBeforeUnmount(() => {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-/* الجوال: ملء الشاشة بالكامل */
+/* الجوال: ملء العرض 100% مع تجنب 100vw لمنع شريط التمرير الأفقي والاهتزاز */
 @media (max-width: 767px) {
-  .reel-item-container { width: 100vw; height: 100dvh; min-height: 100dvh; }
+  .reel-item-container {
+    width: 100%;
+    max-width: 100%;
+    height: 82dvh;
+    min-height: 75dvh;
+    max-height: 88dvh;
+  }
 }
-/* سطح المكتب: حاوية 9/16 متمركزة بارتفاع أقصى 100dvh على خلفية داكنة */
+/* سطح المكتب: حاوية كبيرة بأبعاد محسنة وارتفاع بارز */
 @media (min-width: 768px) {
   .reel-item-container {
-    width: min(100%, calc(100dvh * 9 / 16));
-    height: auto;
+    width: min(100%, calc(85dvh * 9 / 16));
+    height: 82dvh;
     aspect-ratio: 9 / 16;
-    max-height: 100dvh;
+    max-height: 88dvh;
     margin-inline: auto;
   }
 }

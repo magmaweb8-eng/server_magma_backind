@@ -5,7 +5,8 @@
     -webkit-text-size-adjust: 100%;
     touch-action: pan-y;
     overscroll-behavior-y: none;
-    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
     width: 100%;
     min-height: 100%;
   }
@@ -15,22 +16,24 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     min-height: 100svh;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior-y: none;
     touch-action: pan-y;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  #root {
+  #root, #app {
     width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     min-height: 100svh;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 

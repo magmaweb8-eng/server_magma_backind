@@ -1392,7 +1392,7 @@
     <Teleport to="body">
     <div
       v-if="showCreateStoryModal"
-      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-[1000] w-full h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
       <div role="dialog" aria-modal="true" :aria-label="t.newStoryTitle" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(86dvh,46rem)] overflow-hidden flex flex-col relative" style="transform: none;">
         <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1 shrink-0"></div>
@@ -1519,7 +1519,7 @@
     <Teleport to="body">
     <div
       v-if="showCreateShortVideoModal"
-      class="fixed inset-0 z-[1000] w-screen h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-[1000] w-full h-[100dvh] min-h-[100dvh] bg-transparent flex items-end sm:items-center justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 animate-in fade-in duration-200"
     >
       <div role="dialog" aria-modal="true" :aria-label="t.uploadShortVideoBtn" class="bg-slate-900 border border-emerald-500/30 rounded-t-[1.75rem] sm:rounded-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 w-full max-w-md max-h-[min(90dvh,48rem)] overflow-hidden flex flex-col relative">
         <div aria-hidden="true" class="sm:hidden w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 mb-1 shrink-0"></div>
@@ -1978,7 +1978,7 @@
     </transition>
 
     <!-- ============================================== -->
-    <!-- iPhone 18 Pro Max Dynamic Island Notification -->
+    <!-- New Message Dynamic Island Notification -->
     <!-- ============================================== -->
     <transition name="slide-fade">
       <div

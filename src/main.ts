@@ -7,6 +7,7 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import SoftGreenHeartButton from './components/SoftGreenHeartButton.vue';
 import './index.css';
+import './styles/responsive.css';
 
 const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
 const shouldRedirectToHttps = window.location.protocol === 'http:' && !isLocalHost && (!window.location.port || window.location.port === '80');
