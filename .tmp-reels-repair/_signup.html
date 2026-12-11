@@ -1,0 +1,188 @@
+<template>
+  <!-- ============================================================= -->
+  <!-- AUTH GATE — sign-up screen (shown to visitors without auth)    -->
+  <!-- Pure additive block. The feed below is left untouched.         -->
+  <!-- ============================================================= -->
+  <div
+    v-if="!isSignedIn"
+    dir="rtl"
+    class="min-h-screen min-h-[100svh] w-full bg-slate-950 text-slate-100 flex items-center justify-center px-4 py-8 font-sans antialiased"
+    style="background-image: radial-gradient(circle at 50% -10%, rgba(16,185,129,0.18), transparent 60%);"
+  >
+    <div class="w-full max-w-md">
+      <div class="flex flex-col items-center gap-3 mb-6">
+        <div class="w-16 h-16 rounded-full bg-slate-950 border border-emerald-400/40 flex items-center justify-center overflow-hidden shadow-lg shadow-emerald-500/20 ring-1 ring-slate-700">
+          <img :src="magmaLogoUrl" alt="MAGMA logo" class="max-w-none w-[380%] h-[380%] object-cover shrink-0" />
+        </div>
+        <h1 class="text-2xl font-black tracking-widest text-white">MAGMA</h1>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-950/80 border border-slate-800 rounded-2xl mb-6">
+          <button
+            type="button"
+            @click="signupError = 'تسجيل الدخول غير متاح بعد — أنشئ حساباً جديداً'"
+            class="py-2 rounded-xl text-sm font-bold text-slate-400 hover:text-white transition-colors cursor-pointer"
+          >
+            {{ currentLang === 'ar' ? 'تسجيل الدخول' : 'Log in' }}
+          </button>
+          <button
+            type="button"
+            class="py-2 rounded-xl text-sm font-extrabold bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25 cursor-default"
+          >
+            {{ currentLang === 'ar' ? 'إنشاء حساب' : 'Sign up' }}
+          </button>
+        </div>
+
+        <h2 class="text-xl sm:text-2xl font-black text-white mb-1">
+          {{ currentLang === 'ar' ? 'أهلاً بك في MAGMA' : 'Welcome to MAGMA' }}
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mb-5">
+          {{ currentLang === 'ar' ? 'أنشئ حسابك للوصول إلى واجهة الأخبار والمحادثات الفورية.' : 'Create your account to reach the news feed and instant chats.' }}
+        </p>
+
+        <form @submit.prevent="createAccount" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="su-first" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+                {{ currentLang === 'ar' ? 'الاسم الأول' : 'First name' }}
+              </label>
+              <input
+                id="su-first"
+                v-model="firstName"
+                type="text"
+                autocomplete="given-name"
+                required
+                :placeholder="currentLang === 'ar' ? 'اسم أول' : 'First name'"
+                class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+              />
+            </div>
+            <div>
+              <label for="su-last" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+                {{ currentLang === 'ar' ? 'اسم العائلة' : 'Last name' }}
+              </label>
+              <input
+                id="su-last"
+                v-model="lastName"
+                type="text"
+                autocomplete="family-name"
+                required
+                :placeholder="currentLang === 'ar' ? 'اسم أخير' : 'Last name'"
+                class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="su-email" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+              {{ currentLang === 'ar' ? 'البريد الإلكتروني' : 'Email' }}
+            </label>
+            <input
+              id="su-email"
+              v-model="signupEmail"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              required
+              placeholder="name@magma.social"
+              dir="ltr"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+            />
+          </div>
+
+          <div>
+            <label for="su-pass" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+              {{ currentLang === 'ar' ? 'كلمة المرور' : 'Password' }}
+            </label>
+            <div class="relative">
+              <input
+                id="su-pass"
+                v-model="signupPassword"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                required
+                minlength="8"
+                :placeholder="currentLang === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'"
+                dir="ltr"
+                class="w-full h-11 px-3 pl-11 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition"
+              />
+              <button
+                type="button"
+                @click="showPassword = !showPassword"
+                class="absolute left-1 top-1 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                :aria-label="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              >
+                <svg v-if="!showPassword" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <svg v-else class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.77 9.77 0 01-4.293 5.114M6.228 6.228A9.77 9.77 0 002.458 12c1.274 4.057 5.064 7 9.542 7a9.47 9.47 0 004.196-.976" />
+                </svg>
+              </button>
+            </div>
+            <div v-if="signupPassword" class="flex items-center gap-1.5 mt-2" dir="ltr">
+              <span
+                v-for="n in 4"
+                :key="n"
+                class="h-1 flex-1 rounded-full transition-colors"
+                :class="n <= passwordStrength ? 'bg-emerald-500' : 'bg-slate-700'"
+              ></span>
+              <span class="text-[10px] font-bold text-slate-400 min-w-[56px] text-right">{{ passwordStrengthLabel }}</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="su-confirm" class="block text-[11px] font-bold text-slate-300 mb-1.5">
+              {{ currentLang === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm password' }}
+            </label>
+            <input
+              id="su-confirm"
+              v-model="confirmPassword"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              :placeholder="currentLang === 'ar' ? 'أعد إدخال كلمة المرور' : 'Re-enter the password'"
+              dir="ltr"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border text-sm text-white placeholder:text-slate-500 outline-none transition focus:ring-2"
+              :class="confirmPassword && confirmPassword !== signupPassword
+                ? 'border-red-500 focus:border-red-500 focus:ring-red-500/25'
+                : 'border-slate-700 focus:border-emerald-500 focus:ring-emerald-500/30'"
+            />
+          </div>
+
+          <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
+            <input
+              type="checkbox"
+              v-model="agree"
+              class="mt-0.5 w-4 h-4 shrink-0 rounded border-slate-600 bg-slate-950 accent-emerald-500 cursor-pointer"
+            />
+            <span class="text-[11px] leading-relaxed text-slate-400">
+              {{ currentLang === 'ar' ? 'أوافق على' : 'I agree to the' }}
+              <a href="/terms" target="_blank" rel="noopener" class="text-emerald-400 font-bold hover:underline">
+                {{ currentLang === 'ar' ? 'شروط الاستخدام وسياسة الخصوصية' : 'terms of use and privacy policy' }}
+              </a>
+            </span>
+          </label>
+
+          <p v-if="signupError" class="text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+            {{ signupError }}
+          </p>
+
+          <button
+            type="submit"
+            :disabled="!agree"
+            class="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ currentLang === 'ar' ? 'إنشاء حساب في MAGMA' : 'Create a MAGMA account' }}
+          </button>
+        </form>
+      </div>
+
+      <p class="text-center text-[10px] text-slate-500 mt-4">
+        {{ currentLang === 'ar' ? 'بياناتك محفوظة على جهازك فقط.' : 'Your data is kept on your device only.' }}
+      </p>
+    </div>
+  </div>
+  <div v-else>

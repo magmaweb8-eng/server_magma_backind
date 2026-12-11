@@ -3,8 +3,9 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    touch-action: manipulation;
-    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    overscroll-behavior-y: none;
+    overflow-x: hidden;
     width: 100%;
     min-height: 100%;
   }
@@ -18,6 +19,10 @@
     min-height: 100svh;
     min-height: 100dvh;
     overflow-x: hidden;
+    overscroll-behavior-y: none;
+    touch-action: pan-y;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   #root {
@@ -25,7 +30,14 @@
     min-height: 100vh;
     min-height: 100svh;
     min-height: 100dvh;
+    overflow-x: hidden;
   }
+}
+
+.icon-text-align {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Cross-Platform Custom Scrollbar */

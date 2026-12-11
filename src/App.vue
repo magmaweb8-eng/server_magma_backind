@@ -1990,7 +1990,7 @@
         <div class="flex items-center justify-between px-1.5 mb-2">
           <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="text-[10px] font-bold tracking-wide text-slate-300">iPhone 18 Pro Max</span>
+            <span class="text-[10px] font-bold tracking-wide text-slate-300">{{ currentLang === 'ar' ? 'رسالة جديدة' : 'New Message' }}</span>
           </div>
           <div class="w-16 h-3 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-end px-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500/80"></span>
@@ -3827,6 +3827,42 @@ function applyConfirmedShortVideoDeletion(shortVideoId: string) {
       shortVideoDeleteErrorVideoId.value = shortVideoId;
     }
   }, 6000);
+}
+
+function requestDeleteShortVideo(shortVideoId: string) {
+  const target = shortVideos.value.find((video) => video.id === shortVideoId);
+  if (!target || target.clientId !== clientId.value) return;
+
+  shortVideoDeleteError.value = '';
+  shortVideoDeleteErrorVideoId.value = shortVideoId;
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    shortVideoDeleteError.value = t.value.shortVideoDeleteOffline;
+    return;
+  }
+
+  if (pendingShortVideoDeleteTimer) clearTimeout(pendingShortVideoDeleteTimer);
+  pendingShortVideoDeleteTimer = null;
+  pendingShortVideoDeleteId = shortVideoId;
+  try {
+    socket.send(JSON.stringify({ action: 'delete_short_video', shortVideoId }));
+  } catch {
+    pendingShortVideoDeleteId = null;
+    shortVideoDeleteError.value = t.value.shortVideoDeleteOffline;
+    return;
+  }
+
+  pendingShortVideoDeleteTimer = setTimeout(() => {
+    if (pendingShortVideoDeleteId === shortVideoId) {
+      pendingShortVideoDeleteId = null;
+      pendingShortVideoDeleteTimer = null;
+      shortVideoDeleteError.value = t.value.shortVideoDeleteUnconfirmed;
+      shortVideoDeleteErrorVideoId.value = shortVideoId;
+    }
+  }, 6000);
+}
+
+function handleReelsFeedDeleteRequest(shortVideoId: string) {
+  requestDeleteShortVideo(shortVideoId);
 }
 
 async function submitShortVideo() {

@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: magma-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev --legacy-peer-deps
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://magmaweb8-eng.github.io,http://192.168.1.10:5173,http://localhost:5173,http://127.0.0.1:5173,https://magma-frontend.onrender.com
+      - key: APP_URL
+        value: https://magmaweb8-eng.github.io/magma
+      - key: REDIS_URL
+        sync: false
+      - key: CLOUD_S3_BUCKET
+        sync: false
+      - key: CLOUD_S3_REGION
+        sync: false
+      - key: CLOUD_S3_ENDPOINT
+        sync: false
+      - key: CLOUD_PUBLIC_BASE_URL
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODERATION_MODEL
+        sync: false
+
+  - type: static
+    name: magma-frontend
+    plan: free
+    buildCommand: npm install --include=dev --legacy-peer-deps && npm run build
+    staticPublishPath: dist
+    pullRequestPreviewsEnabled: yes
+    envVars:
+      - key: VITE_API_URL
+        value: https://server-magma-backind-3.onrender.com
+      - key: VITE_WS_URL
+        value: wss://server-magma-backind-3.onrender.com/ws
